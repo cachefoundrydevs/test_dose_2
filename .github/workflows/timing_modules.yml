@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: time the synthesis tree (rtl_synth) in place of rtl
         shell: bash
-        run: rm -rf rtl && cp -r rtl_synth rtl
+        run: rm -rf rtl && cp -r rtl_synth rtl && rm -f rtl/front/l1d_front_s0.v   # extra top, not under l1d_top, not in filelists/rtl.f
       - id: plan
         shell: bash
         run: |
@@ -65,7 +65,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: time the synthesis tree (rtl_synth) in place of rtl
         shell: bash
-        run: rm -rf rtl && cp -r rtl_synth rtl
+        run: rm -rf rtl && cp -r rtl_synth rtl && rm -f rtl/front/l1d_front_s0.v   # extra top, not under l1d_top, not in filelists/rtl.f
       - name: synthesize and measure each module
         timeout-minutes: 340
         shell: bash
@@ -91,7 +91,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: time the synthesis tree (rtl_synth) in place of rtl
         shell: bash
-        run: rm -rf rtl && cp -r rtl_synth rtl
+        run: rm -rf rtl && cp -r rtl_synth rtl && rm -f rtl/front/l1d_front_s0.v   # extra top, not under l1d_top, not in filelists/rtl.f
       - uses: actions/download-artifact@v4
         with:
           pattern: timing-*
