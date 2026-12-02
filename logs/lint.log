@@ -1,0 +1,400 @@
+   89 |     wire [HOLD_CNT_WIDTH:0]      stream_hold_cnt_sum = {1'b0, stream_offer_cnt} + HOLD_ONE;
+      |                                  ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/prefetch56/l1d_pf3_rank.v:90:34: Bits of signal are not used: 'sms_hold_cnt_sum'[2]
+                                                          : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_rank'
+   90 |     wire [HOLD_CNT_WIDTH:0]      sms_hold_cnt_sum = {1'b0, sms_offer_cnt} + HOLD_ONE;
+      |                                  ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/front/l1d_bank_order.v:75:32: Signal is not used: 'rank_1'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.u_port_front.g_bank[3].u_bank_order'
+   75 |     reg  [JOIN_CNT_WIDTH-1:0]  rank_1, rank_2, rank_3;
+      |                                ^~~~~~
+%Warning-UNUSEDSIGNAL: rtl/front/l1d_bank_order.v:75:40: Signal is not used: 'rank_2'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.u_port_front.g_bank[3].u_bank_order'
+   75 |     reg  [JOIN_CNT_WIDTH-1:0]  rank_1, rank_2, rank_3;
+      |                                        ^~~~~~
+%Warning-UNUSEDSIGNAL: rtl/front/l1d_bank_order.v:76:28: Signal is not used: 'place_0'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.u_port_front.g_bank[3].u_bank_order'
+   76 |     reg  [ORDER_DEPTH-1:0] place_0, place_1, place_2, place_3;
+      |                            ^~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/front/l1d_bank_order.v:76:37: Signal is not used: 'place_1'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.u_port_front.g_bank[3].u_bank_order'
+   76 |     reg  [ORDER_DEPTH-1:0] place_0, place_1, place_2, place_3;
+      |                                     ^~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/front/l1d_bank_order.v:76:46: Signal is not used: 'place_2'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.u_port_front.g_bank[3].u_bank_order'
+   76 |     reg  [ORDER_DEPTH-1:0] place_0, place_1, place_2, place_3;
+      |                                              ^~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/front/l1d_bank_order.v:76:55: Signal is not used: 'place_3'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.u_port_front.g_bank[3].u_bank_order'
+   76 |     reg  [ORDER_DEPTH-1:0] place_0, place_1, place_2, place_3;
+      |                                                       ^~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:109:40: Signal is not used: 's3_amo_valid'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  109 |     input  wire                        s3_amo_valid;
+      |                                        ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:110:40: Signal is not used: 'amo_lock_valid'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  110 |     input  wire                        amo_lock_valid;
+      |                                        ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:149:24: Signal is not used: 'r_pf_q'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  149 |     reg                r_pf_q;
+      |                        ^~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:204:32: Signal is not used: 'oldest_ready_set'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  204 |     wire [INDEX_WIDTH-1:0]     oldest_ready_set;
+      |                                ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:209:28: Signal is not used: 'oldest_ready_is_whole_line'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  209 |     wire                   oldest_ready_is_whole_line;
+      |                            ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:212:31: Signal is not used: 'arrival_book_entry_onehot'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  212 |     wire [SEATS-1:0]          arrival_book_entry_onehot;
+      |                               ^~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:213:32: Signal is not used: 'arrival_book_set'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  213 |     wire [INDEX_WIDTH-1:0]     arrival_book_set;
+      |                                ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:214:32: Signal is not used: 'arrival_book_line'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  214 |     wire [LINE_ADDR_WIDTH-1:0] arrival_book_line;
+      |                                ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:215:36: Signal is not used: 'arrival_book_port'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  215 |     wire [PORT_IDX_WIDTH-1:0]      arrival_book_port;
+      |                                    ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:216:28: Signal is not used: 'arrival_book_is_write'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  216 |     wire                   arrival_book_is_write;
+      |                            ^~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:217:28: Signal is not used: 'arrival_book_is_whole_line'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  217 |     wire                   arrival_book_is_whole_line;
+      |                            ^~~~~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:218:28: Signal is not used: 'arrival_book_is_amo'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  218 |     wire                   arrival_book_is_amo;
+      |                            ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:232:35: Signal is not used: 'entry_pc_flat'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  232 |     wire [SEATS*PC_WIDTH-1:0]     entry_pc_flat;
+      |                                   ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:233:31: Signal is not used: 'entry_valid'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  233 |     wire [SEATS-1:0]          entry_valid;
+      |                               ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:320:45: Signal is not used: 'free_next_flat'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  320 |     wire [LSU_PORTS*RSP_FREE_CNT_WIDTH-1:0] free_next_flat;
+      |                                             ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_bank_s0.v:442:10: Signal is not used: 'book_now_arrival'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0'
+  442 |     wire book_now_arrival;
+      |          ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:259:22: Signal is not used: 'lookup_plru_bits_next'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  259 |     wire [WAYS-2:0]  lookup_plru_bits_next;
+      |                      ^~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:260:22: Signal is not used: 'lookup_hit'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  260 |     wire             lookup_hit;
+      |                      ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:261:26: Signal is not used: 'lookup_hit_way'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  261 |     wire [WAY_WIDTH-1:0] lookup_hit_way;
+      |                          ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:279:31: Bits of signal are not used: 'plru_victim_per_way'[7:2]
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  279 |     wire [WAYS*WAY_WIDTH-1:0] plru_victim_per_way;
+      |                               ^~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:344:32: Signal is not used: 'lookup_victim_line'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  344 |     wire [LINE_ADDR_WIDTH-1:0] lookup_victim_line;
+      |                                ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:345:28: Signal is not used: 'victim_is_locked'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  345 |     wire                   victim_is_locked;
+      |                            ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:400:16: Signal is not used: 'meta_event_code'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  400 |     reg  [3:0] meta_event_code;
+      |                ^~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:401:16: Signal is not used: 'meta_event_state'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  401 |     reg  [1:0] meta_event_state;
+      |                ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_bank_s1.v:403:34: Signal is not used: 'upgrade_needed'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1'
+  403 |     wire       meta_state_wr_en, upgrade_needed, snp_hands_data;
+      |                                  ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s2/l1d_bank_s2.v:91:48: Signal is not used: 's2_seat'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s2'
+   91 |     input  wire [SEAT_IDX_WIDTH-1:0]           s2_seat;
+      |                                                ^~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s2/l1d_bank_s2.v:93:44: Signal is not used: 's2_mshr_id'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s2'
+   93 |     input  wire [MSHR_ID_WIDTH-1:0]        s2_mshr_id;
+      |                                            ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s2/l1d_bank_s2.v:112:40: Signal is not used: 's2_victim_wb_pend'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s2'
+  112 |     input  wire                        s2_victim_wb_pend;
+      |                                        ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s2/l1d_bank_s2.v:114:40: Signal is not used: 's2_victim_dirty'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s2'
+  114 |     input  wire                        s2_victim_dirty;
+      |                                        ^~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s2/l1d_bank_s2.v:115:40: Signal is not used: 's2_victim_shared'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s2'
+  115 |     input  wire                        s2_victim_shared;
+      |                                        ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s2/l1d_bank_s2.v:117:44: Signal is not used: 's2_victim_vc_slot'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s2'
+  117 |     input  wire [VC_ID_WIDTH-1:0]          s2_victim_vc_slot;
+      |                                            ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s2/l1d_bank_s2.v:593:41: Bits of signal are not used: 'compare_propagate'[0]
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s2'
+  593 |             wire [WRITE_DATA_WIDTH-1:0] compare_propagate;
+      |                                         ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s3/l1d_bank_s3.v:30:40: Signal is not used: 'clk'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s3'
+   30 |     input  wire                        clk;
+      |                                        ^~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s3/l1d_bank_s3.v:31:40: Signal is not used: 'rst'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s3'
+   31 |     input  wire                        rst;
+      |                                        ^~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s3/l1d_bank_s3.v:53:37: Signal is not used: 'rsp_fifo_free_all'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s3'
+   53 |     wire [4*RSP_FREE_CNT_WIDTH-1:0] rsp_fifo_free_all = {lsu_response_fifo_free_3, lsu_response_fifo_free_2, lsu_response_fifo_free_1, lsu_response_fifo_free_0};
+      |                                     ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/arrays/l1d_bank_r.v:43:44: Bits of signal are not used: 's2_line_addr'[57:8,1:0]
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_r'
+   43 |     input  wire [LINE_ADDR_WIDTH-1:0]      s2_line_addr;
+      |                                            ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/arrays/l1d_bank_r.v:51:44: Bits of signal are not used: 's3_line_addr'[57:8,1:0]
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_r'
+   51 |     input  wire [LINE_ADDR_WIDTH-1:0]      s3_line_addr;
+      |                                            ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:110:49: Signal is not used: 'rsp_gnt_idx'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  110 |     wire [MSHR_ID_WIDTH-1:0] read_addr_gnt_idx, rsp_gnt_idx, token_gnt_idx;
+      |                                                 ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:132:73: Bits of signal are not used: 'read_addr_masked_gnt'[0]
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  132 |     wire [ENTRIES-1:0] read_addr_round_mask_next, read_addr_masked_req, read_addr_masked_gnt, read_addr_unmasked_gnt;
+      |                                                                         ^~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:132:95: Bits of signal are not used: 'read_addr_unmasked_gnt'[0]
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  132 |     wire [ENTRIES-1:0] read_addr_round_mask_next, read_addr_masked_req, read_addr_masked_gnt, read_addr_unmasked_gnt;
+      |                                                                                               ^~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:157:61: Bits of signal are not used: 'rsp_masked_gnt'[0]
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  157 |     wire [ENTRIES-1:0] rsp_round_mask_next, rsp_masked_req, rsp_masked_gnt, rsp_unmasked_gnt;
+      |                                                             ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:157:77: Bits of signal are not used: 'rsp_unmasked_gnt'[0]
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  157 |     wire [ENTRIES-1:0] rsp_round_mask_next, rsp_masked_req, rsp_masked_gnt, rsp_unmasked_gnt;
+      |                                                                             ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:182:65: Bits of signal are not used: 'token_masked_gnt'[0]
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  182 |     wire [ENTRIES-1:0] token_round_mask_next, token_masked_req, token_masked_gnt, token_unmasked_gnt;
+      |                                                                 ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:182:83: Bits of signal are not used: 'token_unmasked_gnt'[0]
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  182 |     wire [ENTRIES-1:0] token_round_mask_next, token_masked_req, token_masked_gnt, token_unmasked_gnt;
+      |                                                                                   ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:206:24: Signal is not used: 'read_addr_gnt_sel'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  206 |     wire [ENTRIES-1:0] read_addr_gnt_sel = {read_addr_gnt_onehot[ENTRIES-1:1], ~|read_addr_gnt_onehot[ENTRIES-1:1]};
+      |                        ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:207:24: Signal is not used: 'rsp_gnt_sel'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  207 |     wire [ENTRIES-1:0] rsp_gnt_sel = {rsp_gnt_onehot[ENTRIES-1:1], ~|rsp_gnt_onehot[ENTRIES-1:1]};
+      |                        ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr.v:208:24: Signal is not used: 'token_gnt_sel'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr'
+  208 |     wire [ENTRIES-1:0] token_gnt_sel = {token_gnt_onehot[ENTRIES-1:1], ~|token_gnt_onehot[ENTRIES-1:1]};
+      |                        ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_mshr_nc.v:99:26: Signal is not used: 'head_error'
+                                                        : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_mshr_nc'
+   99 |     reg                  head_error;
+      |                          ^~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_victim_cache.v:23:39: Signal is not used: 'lookup_line_addr'
+                                                             : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_victim_cache'
+   23 |     input  wire [LINE_ADDR_WIDTH-1:0] lookup_line_addr;
+      |                                       ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_victim_cache.v:90:18: Signal is not used: 'lower_match_seen'
+                                                             : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_victim_cache'
+   90 |     reg          lower_match_seen;
+      |                  ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/miss/l1d_victim_cache.v:142:24: Signal is not used: 'any_clean'
+                                                              : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_victim_cache'
+  142 |     wire               any_clean;
+      |                        ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/common/l1d_ecc_syn.v:15:28: Bits of signal are not used: 'recomputed_check_bits'[7]
+                                                     : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.g_ecc.g_ecc_way[3].u_tag_ecc_syn'
+   15 |     wire [HAMMING_WIDTH:0] recomputed_check_bits;
+      |                            ^~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/prefetch56/l1d_pf3_stride_entry.v:23:56: Signal is not used: 'event_pc_tag'
+                                                                  : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stride.g_set[15].g_way[3].u_entry'
+   23 |     input  wire [PC_TAG_WIDTH-1:0]                     event_pc_tag,
+      |                                                        ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/prefetch56/l1d_pf3_stride_entry.v:24:49: Signal is not used: 'event_is_store'
+                                                                  : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stride.g_set[15].g_way[3].u_entry'
+   24 |     input  wire                                 event_is_store,
+      |                                                 ^~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/prefetch56/l1d_pf3_stride_entry.v:126:34: Bits of signal are not used: 'sel_restart'[2,0]
+                                                                   : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stride.g_set[15].g_way[3].u_entry'
+  126 |     wire [SELECT_GROUPS-1:0]     sel_restart;
+      |                                  ^~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/prefetch56/l1d_pf3_stream_card.v:158:40: Bits of signal are not used: 'ahead_plus_one_sum'[6]
+                                                                  : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stream.g_stream_card[15].u_stream_card'
+  158 |     wire [LINE_IN_PAGE_WIDTH:0]        ahead_plus_one_sum;
+      |                                        ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/prefetch56/l1d_pf3_stream_card.v:159:40: Bits of signal are not used: 'ahead_plus_two_sum'[6]
+                                                                  : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stream.g_stream_card[15].u_stream_card'
+  159 |     wire [LINE_IN_PAGE_WIDTH:0]        ahead_plus_two_sum;
+      |                                        ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/prefetch56/l1d_pf3_stream_card.v:195:33: Bits of signal are not used: 'lead_plus_one_sum'[7]
+                                                                  : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stream.g_stream_card[15].u_stream_card'
+  195 |     wire [LEAD_WIDTH:0]         lead_plus_one_sum;
+      |                                 ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_req_tracker.v:169:24: Bits of signal are not used: 'free_room'[8:5]
+                                                           : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0.u_tracker'
+  169 |     wire [ENTRIES:0]   free_room;
+      |                        ^~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_req_tracker.v:491:32: Signal is not used: 'older_than_flat'
+                                                           : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0.u_tracker'
+  491 |     wire [ENTRIES*ENTRIES-1:0] older_than_flat;
+      |                                ^~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_req_tracker.v:626:13: Signal is not driven, nor used: 'at_least_lower_idx'
+                                                           : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0.u_tracker'
+  626 |     integer at_least_lower_idx;
+      |             ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s0/l1d_book_select.v:76:10: Signal is not used: 'book_now_any_no_arrival'
+                                                          : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s0.u_book'
+   76 |     wire book_now_any_no_arrival;
+      |          ^~~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_mesi_next.v:6:23: Signal is not used: 'install_state'
+                                                       : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_walk_mesi_next'
+    6 |     input  wire [1:0] install_state,
+      |                       ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:25:31: Signal is not used: 'state_write_enable'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   25 |     input  wire               state_write_enable,
+      |                               ^~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:27:35: Signal is not used: 'state_write_way'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   27 |     input  wire [WAY_WIDTH-1:0]   state_write_way,
+      |                                   ^~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:28:31: Signal is not used: 'state_write_value'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   28 |     input  wire [1:0]         state_write_value,
+      |                               ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:31:31: Signal is not used: 'plru_write_enable'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   31 |     input  wire               plru_write_enable,
+      |                               ^~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:33:39: Signal is not used: 'plru_write_value'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   33 |     input  wire [PLRU_NODES-1:0]      plru_write_value,
+      |                                       ^~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:36:31: Signal is not used: 'pf_write_enable'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   36 |     input  wire               pf_write_enable,
+      |                               ^~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:38:35: Signal is not used: 'pf_write_way'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   38 |     input  wire [WAY_WIDTH-1:0]   pf_write_way,
+      |                                   ^~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:61:13: Signal is not driven, nor used: 'write_way_idx'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   61 |     integer write_way_idx;
+      |             ^~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:63:21: Signal is not used: 'state_write_set_onehot'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   63 |     wire [SETS-1:0] state_write_set_onehot;
+      |                     ^~~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:64:21: Signal is not used: 'plru_write_set_onehot'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   64 |     wire [SETS-1:0] plru_write_set_onehot;
+      |                     ^~~~~~~~~~~~~~~~~~~~~
+%Warning-UNUSEDSIGNAL: rtl/bank/s1/l1d_meta_flops.v:65:21: Signal is not used: 'pf_write_set_onehot'
+                                                         : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta'
+   65 |     wire [SETS-1:0] pf_write_set_onehot;
+      |                     ^~~~~~~~~~~~~~~~~~~
+%Warning-SIDEEFFECT: rtl/bank/s2/l1d_bank_s2.v:83:42: Expression side effect may be mishandled
+                                                    : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s2'
+                                                    : ... Suggest use a temporary variable in place of this expression
+   83 |                 build_data_position_mask[find_data_bit_position(data_bit_idx)] = 1'b1;
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~
+%Warning-BLKSEQ: rtl/front/l1d_port_front.v:287:26: Blocking assignment '=' in sequential logic process
+                                                  : ... Suggest using delayed assignment '<='
+  287 |             used_next    = {1'b0, used_now};
+      |                          ^
+%Warning-BLKSEQ: rtl/front/l1d_port_front.v:288:26: Blocking assignment '=' in sequential logic process
+                                                  : ... Suggest using delayed assignment '<='
+  288 |             used_if_push = used_next + {{SKID_CNT_WIDTH{1'b0}}, 1'b1};
+      |                          ^
+%Warning-BLKSEQ: rtl/front/l1d_port_front.v:289:26: Blocking assignment '=' in sequential logic process
+                                                  : ... Suggest using delayed assignment '<='
+  289 |             used_if_pop  = used_next - {{SKID_CNT_WIDTH{1'b0}}, 1'b1};
+      |                          ^
+%Warning-BLKSEQ: rtl/front/l1d_port_front.v:290:26: Blocking assignment '=' in sequential logic process
+                                                  : ... Suggest using delayed assignment '<='
+  290 |             stop_if_hold = (used_next    + STOP_MARGIN > PORT_QUEUE_DEPTH);
+      |                          ^
+%Warning-BLKSEQ: rtl/front/l1d_port_front.v:291:26: Blocking assignment '=' in sequential logic process
+                                                  : ... Suggest using delayed assignment '<='
+  291 |             stop_if_push = (used_if_push + STOP_MARGIN > PORT_QUEUE_DEPTH);
+      |                          ^
+%Warning-BLKSEQ: rtl/front/l1d_port_front.v:292:26: Blocking assignment '=' in sequential logic process
+                                                  : ... Suggest using delayed assignment '<='
+  292 |             stop_if_pop  = (used_if_pop  + STOP_MARGIN > PORT_QUEUE_DEPTH);
+      |                          ^
+%Warning-BLKSEQ: rtl/bank/s0/l1d_req_tracker.v:787:31: Blocking assignment '=' in sequential logic process
+                                                     : ... Suggest using delayed assignment '<='
+  787 |                 check_hit_cnt = 0;
+      |                               ^
+%Warning-BLKSEQ: rtl/bank/s0/l1d_req_tracker.v:789:125: Blocking assignment '=' in sequential logic process
+                                                      : ... Suggest using delayed assignment '<='
+  789 |                     if (source_allocate[check_source_idx] && source_entry[check_source_idx][check_entry_idx]) check_hit_cnt = check_hit_cnt + 1;
+      |                                                                                                                             ^
+%Warning-UNOPTFLAT: rtl/prefetch56/l1d_pf3_stride.v:66:26: Signal unoptimizable: Circular combinational logic: 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stride.pick_any'
+   66 |     reg                  pick_any;
+      |                          ^~~~~~~~
+                    rtl/prefetch56/l1d_pf3_stride.v:66:26:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stride.pick_any
+                    rtl/prefetch56/l1d_pf3_stride.v:193:23:      Example path: ASSIGNW
+                    rtl/prefetch56/l1d_pf3_stride.v:72:26:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stride.pick_take
+                    rtl/prefetch56/l1d_pf3_stride.v:156:5:      Example path: ALWAYS
+                    rtl/prefetch56/l1d_pf3_stride.v:66:26:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_stride.pick_any
+%Warning-UNOPTFLAT: rtl/prefetch56/l1d_pf3_ffs.v:15:40: Signal unoptimizable: Circular combinational logic: 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_sms_core.u_filter_free_if_trigger.prefix_any'
+   15 |     wire [(PREFIX_LEVELS+1)*WIDTH-1:0] prefix_any;
+      |                                        ^~~~~~~~~~
+                    rtl/prefetch56/l1d_pf3_ffs.v:15:40:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_sms_core.u_filter_free_if_trigger.prefix_any
+                    rtl/prefetch56/l1d_pf3_ffs.v:8:29:      Example path: ASSIGNW
+                    rtl/prefetch56/l1d_pf3_ffs.v:15:40:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_sms_core.u_filter_free_if_trigger.prefix_any
+%Warning-UNOPTFLAT: rtl/prefetch56/l1d_pf3_ffs.v:16:40: Signal unoptimizable: Circular combinational logic: 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_sms_expand.g_slot_next_search[3].u_above_first_set.prefix_two'
+                                                      : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_sms_expand.g_slot_next_search[3].u_above_first_set'
+   16 |     wire [(PREFIX_LEVELS+1)*WIDTH-1:0] prefix_two;
+      |                                        ^~~~~~~~~~
+                    rtl/prefetch56/l1d_pf3_ffs.v:16:40:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_sms_expand.g_slot_next_search[3].u_above_first_set.prefix_two
+                    rtl/prefetch56/l1d_pf3_ffs.v:20:42:      Example path: ASSIGNW
+                    rtl/prefetch56/l1d_pf3_ffs.v:16:40:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_prefetch.u_prefetch_unit.u_sms_expand.g_slot_next_search[3].u_above_first_set.prefix_two
+%Warning-UNOPTFLAT: rtl/bank/miss/l1d_victim_cache.v:241:42: Signal unoptimizable: Circular combinational logic: 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.g_lookup_copy[0].tree_value'
+                                                           : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache'
+  241 |             wire [LOOKUP_PART_WIDTH-1:0] tree_value [0:2*SLOTS-2];
+      |                                          ^~~~~~~~~~
+                    rtl/bank/miss/l1d_victim_cache.v:241:42:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.g_lookup_copy[0].tree_value
+                    rtl/bank/miss/l1d_victim_cache.v:253:50:      Example path: ASSIGNW
+                    rtl/bank/miss/l1d_victim_cache.v:241:42:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.g_lookup_copy[0].tree_value
+%Warning-UNOPTFLAT: rtl/bank/miss/l1d_victim_cache.v:242:30: Signal unoptimizable: Circular combinational logic: 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.g_lookup_copy[0].tree_any_match'
+                                                           : ... note: In instance 'l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache'
+  242 |             wire             tree_any_match [0:2*SLOTS-2];
+      |                              ^~~~~~~~~~~~~~
+                    rtl/bank/miss/l1d_victim_cache.v:242:30:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.g_lookup_copy[0].tree_any_match
+                    rtl/bank/miss/l1d_victim_cache.v:253:50:      Example path: ASSIGNW
+                    rtl/bank/miss/l1d_victim_cache.v:241:42:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.g_lookup_copy[0].tree_value
+                    rtl/bank/miss/l1d_victim_cache.v:253:50:      Example path: ASSIGNW
+                    rtl/bank/miss/l1d_victim_cache.v:241:42:      Example path: l1d_top_single_port_axi.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.g_lookup_copy[0].tree_value
