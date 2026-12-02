@@ -20,17 +20,22 @@ module tb_ports;
 `else
     localparam SEED0 = 1;
 `endif
+`ifdef GAP
+    localparam GAP = `GAP;
+`else
+    localparam GAP = 6;
+`endif
     localparam PORTS    = `L1D_LSU_PORTS;
-    localparam ADDR_W   = `L1D_ADDR_W;
+    localparam ADDR_WIDTH   = `L1D_ADDR_W;
     localparam WDW      = `L1D_WRITE_DATA_WIDTH;
-    localparam IDX_BITS = `L1D_IDX_BITS;
+    localparam ROB_IDX_WIDTH = `L1D_IDX_BITS;
     localparam NB       = `L1D_NUM_BANKS;
     localparam LINE     = `L1D_LINE_BYTES;
     localparam AXI_DW   = `L1D_AXI_DATA_W;
     localparam AXI_AW   = `L1D_AXI_ADDR_W;
     localparam AXI_IDW  = 6;
     localparam MEM_BITS = 20;
-    localparam NIDX     = (1 << IDX_BITS);
+    localparam NIDX     = (1 << ROB_IDX_WIDTH);
     localparam NOUT     = PORTS * NIDX;
     localparam SET_STRIDE = NB * LINE;
     localparam TAG_STRIDE = NB * SETS * LINE;
@@ -48,14 +53,14 @@ module tb_ports;
     wire                        flush_complete, clean_complete, mem_err, amo_err, snpr_valid;
     reg  [PORTS-1:0]            req_valid = 0, req_cacheable = 0, req_is_write = 0, req_atomic = 0;
     reg  [PORTS*2-1:0]          req_size = 0;
-    reg  [PORTS*IDX_BITS-1:0]   req_idx = 0;
-    reg  [PORTS*ADDR_W-1:0]     req_addr = 0;
+    reg  [PORTS*ROB_IDX_WIDTH-1:0]   req_idx = 0;
+    reg  [PORTS*ADDR_WIDTH-1:0]     req_addr = 0;
     reg  [PORTS*WDW-1:0]        req_data = 0;
     reg  [PORTS-1:0]            read_enable = {PORTS{1'b1}};
     wire [PORTS-1:0]            port_stop;
     wire [PORTS-1:0]            rsp_valid, rsp_is_write_ack;
     wire [PORTS*2-1:0]          rsp_size, rsp_mid;
-    wire [PORTS*IDX_BITS-1:0]   rsp_idx;
+    wire [PORTS*ROB_IDX_WIDTH-1:0]   rsp_idx;
     wire [PORTS*WDW-1:0]        rsp_data;
     wire [AXI_IDW-1:0]  awid, arid, bid, rid;
     wire [AXI_AW-1:0]   awaddr, araddr;
@@ -81,7 +86,7 @@ module tb_ports;
         .lsu_response_read_enable(read_enable), .lsu_response_valid(rsp_valid), .lsu_response_is_write_ack(rsp_is_write_ack),
         .lsu_response_size(rsp_size), .lsu_response_master_id(rsp_mid), .lsu_response_rob_index(rsp_idx),
         .lsu_response_data(rsp_data),
-        .snoop_request_valid(1'b0), .snoop_request_ready(), .snoop_request_addr({ADDR_W{1'b0}}), .snoop_request_invalidate(1'b0),
+        .snoop_request_valid(1'b0), .snoop_request_ready(), .snoop_request_addr({ADDR_WIDTH{1'b0}}), .snoop_request_invalidate(1'b0),
         .snoop_response_valid(snpr_valid), .snoop_response_ready(1'b1), .snoop_response_addr(), .snoop_response_present(),
         .snoop_response_dirty(), .snoop_response_data(),
         .axi_error_sticky(mem_err), .amo_lock_timeout_sticky(amo_err),
@@ -116,7 +121,7 @@ module tb_ports;
     reg [2:0]        out_kind [0:NOUT-1];
     reg [1:0]        out_size [0:NOUT-1];
     reg [WDW-1:0]    out_exp  [0:NOUT-1];
-    reg [ADDR_W-1:0] out_addr [0:NOUT-1];
+    reg [ADDR_WIDTH-1:0] out_addr [0:NOUT-1];
     integer          out_t    [0:NOUT-1];
     integer          got_t    [0:NOUT-1];
     reg [WDW-1:0]    got_d    [0:NOUT-1];
@@ -130,13 +135,13 @@ module tb_ports;
             pattern = (a * 37) ^ (a >> 7) ^ 8'h5A;
         end
     endfunction
-    function [ADDR_W-1:0] line_addr;
+    function [ADDR_WIDTH-1:0] line_addr;
         input integer t, s, b;
         begin
             line_addr = t * TAG_STRIDE + s * SET_STRIDE + b * LINE;
         end
     endfunction
-    function [ADDR_W-1:0] rand_addr;
+    function [ADDR_WIDTH-1:0] rand_addr;
         input        nc;
         input [1:0]  size;
         integer      off;
@@ -147,7 +152,7 @@ module tb_ports;
         end
     endfunction
     function [WDW-1:0] ref_read;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [1:0]        size;
         integer k;
         begin
@@ -157,7 +162,7 @@ module tb_ports;
         end
     endfunction
     task ref_write;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [1:0]        size;
         input [WDW-1:0]    wd;
         integer k;
@@ -171,7 +176,7 @@ module tb_ports;
         input [2:0]        kind;
         input              nc;
         input [1:0]        size;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [WDW-1:0]    wd;
         output integer     entry;
         integer f, k;
@@ -197,8 +202,8 @@ module tb_ports;
             req_is_write[pt]                  = (kind == K_ST) || (kind == K_SC);
             req_atomic[pt]                    = (kind == K_LR) || (kind == K_SC);
             req_size[pt*2 +: 2]               = size;
-            req_idx[pt*IDX_BITS +: IDX_BITS]  = f;
-            req_addr[pt*ADDR_W +: ADDR_W]     = a;
+            req_idx[pt*ROB_IDX_WIDTH +: ROB_IDX_WIDTH]  = f;
+            req_addr[pt*ADDR_WIDTH +: ADDR_WIDTH]     = a;
             req_data[pt*WDW +: WDW]           = wd;
             out_v[entry]    = 1'b1;
             out_kind[entry] = kind;
@@ -261,24 +266,24 @@ module tb_ports;
         if (!rst) begin
             for (chk_port = 0; chk_port < PORTS; chk_port = chk_port + 1) begin
                 if (rsp_valid[chk_port] && read_enable[chk_port]) begin
-                    chk_entry = chk_port * NIDX + rsp_idx[chk_port*IDX_BITS +: IDX_BITS];
+                    chk_entry = chk_port * NIDX + rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH];
                     answered = answered + 1;
                     if (!out_v[chk_entry]) begin
                         errors = errors + 1;
                         $display("ERROR %0t: port %0d answer for idx %0d which is not outstanding", $time, chk_port,
-                                 rsp_idx[chk_port*IDX_BITS +: IDX_BITS]);
+                                 rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH]);
                     end else begin
                         if (rsp_is_write_ack[chk_port] !== ((out_kind[chk_entry] == K_ST) || (out_kind[chk_entry] == K_SC)) ||
                             rsp_size[chk_port*2 +: 2] !== out_size[chk_entry] || rsp_mid[chk_port*2 +: 2] !== 2'd0) begin
                             errors = errors + 1;
                             $display("ERROR %0t: port %0d idx %0d wrong write_ack / size / master id", $time, chk_port,
-                                     rsp_idx[chk_port*IDX_BITS +: IDX_BITS]);
+                                     rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH]);
                         end
                         if ((out_kind[chk_entry] == K_LD || out_kind[chk_entry] == K_LR) &&
                             rsp_data[chk_port*WDW +: WDW] !== out_exp[chk_entry]) begin
                             errors = errors + 1;
                             $display("ERROR %0t: port %0d idx %0d load @%h size %0d: got %h expected %h", $time, chk_port,
-                                     rsp_idx[chk_port*IDX_BITS +: IDX_BITS], out_addr[chk_entry], out_size[chk_entry],
+                                     rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH], out_addr[chk_entry], out_size[chk_entry],
                                      rsp_data[chk_port*WDW +: WDW], out_exp[chk_entry]);
                         end
                         got_t[chk_entry] = cyc;
@@ -289,6 +294,17 @@ module tb_ports;
                     end
                 end
             end
+        end
+    end
+    reg trace_on = 1'b0;
+    always @(posedge clk) begin
+        if (trace_on && (|req_valid || |rsp_valid || (arvalid && arready) || (awvalid && awready) || (rvalid && rready) || (wvalid && wready))) begin
+            $write("  TRACE cyc %0d: req %b stop %b rsp %b", cyc, req_valid, port_stop, rsp_valid);
+            if (arvalid && arready) $write("  AR @%h", araddr);
+            if (awvalid && awready) $write("  AW @%h", awaddr);
+            if (rvalid && rready)   $write("  R");
+            if (wvalid && wready)   $write("  W");
+            $write("\n");
         end
     end
     task check;
@@ -308,14 +324,16 @@ module tb_ports;
         integer b;
         begin
             $display("=== timing: four ports at once ===");
+            trace_on = 1'b1;
+            $display("  (timing checks: idle gap between checks = %0d cycles; the TRACE lines show every cycle with a request, a response or AXI activity)", GAP);
             for (b = 0; b < NB; b = b + 1) begin
                 @(negedge clk); send(0, K_LD, 1'b0, 2'd3, line_addr(0, 0, b), 0, e0); idle; wait_entry(e0);
             end
-            repeat (10) idle;
+            repeat (GAP + 4) idle;
             for (p = 0; p < 3; p = p + 1) begin
                 @(negedge clk); send(p, (p == 2) ? K_ST : K_LD, 1'b0, 2'd3, line_addr(0, 0, p % NB) + 8, 0, e0); idle; wait_entry(e0);
                 check(got_t[e0] - out_t[e0] == 4, "a load / store hit on one port alone answers in 4 cycles");
-                repeat (6) idle;
+                repeat (GAP) idle;
             end
             @(negedge clk);
             send(0, K_LD, 1'b0, 2'd3, line_addr(0, 0, 0) + 16, 0, e0);
@@ -324,8 +342,9 @@ module tb_ports;
             idle; wait_entry(e0); wait_entry(e1); wait_entry(e2);
             lat0 = got_t[e0] - out_t[e0]; lat1 = got_t[e1] - out_t[e1]; lat2 = got_t[e2] - out_t[e2];
             $display("  CC-1 latencies: P0 %0d, P1 %0d, P2 (store) %0d", lat0, lat1, lat2);
+            $display("  CC-1 detail: P0 sent cyc %0d answered cyc %0d | P1 sent %0d answered %0d | P2 sent %0d answered %0d", out_t[e0], got_t[e0], out_t[e1], got_t[e1], out_t[e2], got_t[e2]);
             check(lat0 == 4 && lat1 == 4 && lat2 == 4, "CC-1: three hits (2 loads, 1 store) to three banks in one cycle: all in 4 cycles");
-            repeat (6) idle;
+            repeat (GAP) idle;
             @(negedge clk);
             send(0, K_LD, 1'b0, 2'd3, line_addr(0, 0, 1) + 24, 0, e0);
             send(1, K_LD, 1'b0, 2'd3, line_addr(0, 0, 1) + 32, 0, e1);
@@ -333,11 +352,12 @@ module tb_ports;
             lat0 = got_t[e0] - out_t[e0]; lat1 = got_t[e1] - out_t[e1];
             $display("  CC-2 latencies: P0 %0d, P1 %0d", lat0, lat1);
             check(lat0 == 4 && lat1 == 5, "CC-2: two load hits to one bank in one cycle: 4 and 5 cycles, in port order P0, P1");
-            repeat (6) idle;
+            repeat (GAP) idle;
+            trace_on = 1'b0;
         end
     endtask
     task lrsc_part;
-        reg [ADDR_W-1:0] line_a, line_b;
+        reg [ADDR_WIDTH-1:0] line_a, line_b;
         begin
             $display("=== LR / SC across ports (one global reservation) ===");
             line_a = line_addr(1, 1, 1);
@@ -366,7 +386,7 @@ module tb_ports;
             repeat (6) idle;
         end
     endtask
-    reg [ADDR_W-1:0] cycle_line [0:PORTS-1];
+    reg [ADDR_WIDTH-1:0] cycle_line [0:PORTS-1];
     reg              cycle_wr   [0:PORTS-1];
     integer          cycle_n;
     task drive_random;
@@ -374,7 +394,7 @@ module tb_ports;
         reg               nc, wr, clash;
         reg [1:0]         size;
         reg [WDW-1:0]     wd;
-        reg [ADDR_W-1:0]  a;
+        reg [ADDR_WIDTH-1:0]  a;
         integer           q, ent;
         begin
             req_valid = {PORTS{1'b0}};
@@ -388,10 +408,10 @@ module tb_ports;
                     a    = rand_addr(nc, size);
                     clash = 1'b0;
                     for (q = 0; q < cycle_n; q = q + 1)
-                        if (cycle_line[q] == {a[ADDR_W-1:6], 6'd0} && (wr || cycle_wr[q])) clash = 1'b1;
+                        if (cycle_line[q] == {a[ADDR_WIDTH-1:6], 6'd0} && (wr || cycle_wr[q])) clash = 1'b1;
                     if (!clash) begin
                         send(p, wr ? K_ST : K_LD, nc, size, a, wd, ent);
-                        cycle_line[cycle_n] = {a[ADDR_W-1:6], 6'd0};
+                        cycle_line[cycle_n] = {a[ADDR_WIDTH-1:6], 6'd0};
                         cycle_wr[cycle_n]   = wr;
                         cycle_n = cycle_n + 1;
                         if (nc) n_nc = n_nc + 1; else if (wr) n_store = n_store + 1; else n_load = n_load + 1;
@@ -449,7 +469,7 @@ module tb_ports;
     always @(posedge clk) if (!rst) begin
         cov_n = 0;
         for (cov_b = 0; cov_b < NB; cov_b = cov_b + 1)
-            if ((|dut.u_dcache.u_front.alloc_pred[cov_b*4 +: 4]) || dut.u_dcache.u_front.drain_alloc_pred[cov_b]) cov_n = cov_n + 1;
+            if ((|dut.u_dcache.u_port_front.allocate_predicted[cov_b*4 +: 4]) || dut.u_dcache.u_port_front.drain_allocate_predicted[cov_b]) cov_n = cov_n + 1;
         if (cov_n >= 2) ev_multi_seat = ev_multi_seat + 1;
         cov_n = 0;
         for (cov_b = 0; cov_b < PORTS; cov_b = cov_b + 1)
@@ -461,7 +481,7 @@ module tb_ports;
     generate
         for (gb = 0; gb < NB; gb = gb + 1) begin : g_cov
             always @(posedge clk) if (!rst) begin
-                if (dut.u_dcache.u_front.g_bank[gb].u_order.pop)
+                if (dut.u_dcache.u_port_front.g_bank[gb].u_bank_order.pop)
                     ev_from_line = ev_from_line + 1;
             end
         end

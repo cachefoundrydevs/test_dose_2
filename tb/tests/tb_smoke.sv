@@ -3,13 +3,13 @@
 `include "l1d_defines.vh"
 `include "tb_top_select.vh"
 module tb_smoke;
-    localparam ADDR_W           = `L1D_ADDR_W;
+    localparam ADDR_WIDTH           = `L1D_ADDR_W;
     localparam WRITE_DATA_WIDTH = `L1D_WRITE_DATA_WIDTH;
-    localparam MEM_SIZE_BITS    = `L1D_MEM_SIZE_BITS;
-    localparam MASTER_ID_BITS   = `L1D_MASTER_ID_BITS;
-    localparam IDX_BITS         = `L1D_IDX_BITS;
-    localparam AXI_DATA_W       = `L1D_AXI_DATA_W;
-    localparam AXI_ADDR_W       = `L1D_AXI_ADDR_W;
+    localparam ACCESS_SIZE_WIDTH    = `L1D_MEM_SIZE_BITS;
+    localparam MASTER_ID_WIDTH   = `L1D_MASTER_ID_BITS;
+    localparam ROB_IDX_WIDTH         = `L1D_IDX_BITS;
+    localparam AXI_DATA_WIDTH       = `L1D_AXI_DATA_W;
+    localparam AXI_ADDR_WIDTH       = `L1D_AXI_ADDR_W;
     localparam AXI_ID_W         = 1 + $clog2(`L1D_NUM_BANKS) +
                                   ((`L1D_MSHR_ENTRIES >= `L1D_VC_SLOTS) ? $clog2(`L1D_MSHR_ENTRIES)
                                                                          : $clog2(`L1D_VC_SLOTS));
@@ -18,28 +18,28 @@ module tb_smoke;
     always #5 clk = ~clk;
     logic                         flush = 1'b0, clean = 1'b0;
     logic                         valid_cpu = 1'b0, cacheable = 1'b1, rd_wr_cpu = 1'b0;
-    logic [MEM_SIZE_BITS-1:0]     mem_size_cpu = '0;
-    logic [MASTER_ID_BITS-1:0]    master_id_from_cpu = '0;
-    logic [IDX_BITS-1:0]          idx_from_cpu = '0;
-    logic [ADDR_W-1:0]            PC_from_cpu = '0;
+    logic [ACCESS_SIZE_WIDTH-1:0]     mem_size_cpu = '0;
+    logic [MASTER_ID_WIDTH-1:0]    master_id_from_cpu = '0;
+    logic [ROB_IDX_WIDTH-1:0]          idx_from_cpu = '0;
+    logic [ADDR_WIDTH-1:0]            PC_from_cpu = '0;
     logic [WRITE_DATA_WIDTH-1:0]  data_from_cpu = '0;
     logic                         read_enable_from_lsu = 1'b1;
     wire                          flush_complete, clean_complete, mem_err;
     wire                          resp_valid, resp_rd_wr;
-    wire [MEM_SIZE_BITS-1:0]      resp_size;
-    wire [MASTER_ID_BITS-1:0]     resp_mid;
-    wire [IDX_BITS-1:0]           resp_idx;
+    wire [ACCESS_SIZE_WIDTH-1:0]      resp_size;
+    wire [MASTER_ID_WIDTH-1:0]     resp_mid;
+    wire [ROB_IDX_WIDTH-1:0]           resp_idx;
     wire [WRITE_DATA_WIDTH-1:0]   resp_data;
     wire [AXI_ID_W-1:0]   awid, arid;
-    wire [AXI_ADDR_W-1:0] awaddr, araddr;
+    wire [AXI_ADDR_WIDTH-1:0] awaddr, araddr;
     wire [7:0]            awlen, arlen;
     wire [2:0]            awsize, arsize, awprot, arprot;
     wire [1:0]            awburst, arburst;
     wire [3:0]            awcache, arcache;
     wire                  awvalid, wvalid, wlast, bready, arvalid, rready;
     wire                  snpr_valid, amo_err;
-    wire [AXI_DATA_W-1:0] wdata;
-    wire [AXI_DATA_W/8-1:0] wstrb;
+    wire [AXI_DATA_WIDTH-1:0] wdata;
+    wire [AXI_DATA_WIDTH/8-1:0] wstrb;
     `L1D_TB_TOP dut (
         .clk                              (clk),
         .rst                              (rst),

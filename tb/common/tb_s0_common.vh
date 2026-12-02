@@ -20,9 +20,9 @@
     genvar mon_gport;
     generate
         for (mon_gport = 0; mon_gport < SCALAR_PORTS; mon_gport = mon_gport + 1) begin : g_mon_port
-            wire       mon_push = dut.u_dcache.u_front.skid_push[mon_gport];
-            wire       mon_full = dut.u_dcache.u_front.skid_full[mon_gport];
-            wire [1:0] mon_used = dut.u_dcache.u_front.skid_used[mon_gport*2 +: 2];
+            wire       mon_push = dut.u_dcache.u_port_front.skid_push[mon_gport];
+            wire       mon_full = dut.u_dcache.u_port_front.skid_full[mon_gport];
+            wire [1:0] mon_used = dut.u_dcache.u_port_front.skid_used_cnt[mon_gport*2 +: 2];
             always @(posedge clk) if (!rst) begin
                 if (mon_push && mon_full) begin
                     mon_skid_errors = mon_skid_errors + 1; errors = errors + 1;
@@ -40,42 +40,42 @@
             integer mon_src;
             integer mon_entry;
             always @(posedge clk) if (!rst) begin
-                if (dut.u_dcache.u_front.g_bank[mon_gbank].u_order.order_count
-                    + dut.u_dcache.u_front.g_bank[mon_gbank].u_order.join_cnt > ORDER_LIMIT) begin
+                if (dut.u_dcache.u_port_front.g_bank[mon_gbank].u_bank_order.order_count
+                    + dut.u_dcache.u_port_front.g_bank[mon_gbank].u_bank_order.join_cnt > ORDER_LIMIT) begin
                     mon_order_errors = mon_order_errors + 1; errors = errors + 1;
                     $display("ERROR %0t: monitor: order ring of bank %0d overflows", $time, mon_gbank);
                 end
-                if (dut.u_dcache.u_front.g_bank[mon_gbank].u_order.order_count > cov_ring_max)
-                    cov_ring_max = dut.u_dcache.u_front.g_bank[mon_gbank].u_order.order_count;
-                if (dut.u_dcache.u_front.g_bank[mon_gbank].u_order.pop)
+                if (dut.u_dcache.u_port_front.g_bank[mon_gbank].u_bank_order.order_count > cov_ring_max)
+                    cov_ring_max = dut.u_dcache.u_port_front.g_bank[mon_gbank].u_bank_order.order_count;
+                if (dut.u_dcache.u_port_front.g_bank[mon_gbank].u_bank_order.pop)
                     cov_from_ring = cov_from_ring + 1;
-                if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.free_count_q == 0
-                    && (|dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.alloc)) begin
+                if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.free_count_q == 0
+                    && (|dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.source_allocate)) begin
                     mon_replay_errors = mon_replay_errors + 1; errors = errors + 1;
                     $display("ERROR %0t: monitor: tracker of bank %0d allocated with no free entry", $time, mon_gbank);
                 end
-                if (REPLAY_LIMIT - dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.free_count_q > cov_replay_max)
-                    cov_replay_max = REPLAY_LIMIT - dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.free_count_q;
-                if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_r.r_lsu && !dut.u_dcache.g_bank[mon_gbank].u_bank.u_r.r_fast
-                    && !dut.u_dcache.g_bank[mon_gbank].u_bank.u_r.r_req[dut.u_dcache.g_bank[mon_gbank].u_bank.u_r.REQ_PF_BIT]
-                    && (dut.u_dcache.g_bank[mon_gbank].u_bank.u_r.deps_hit || dut.u_dcache.g_bank[mon_gbank].u_bank.u_r.wl_hit
-                        || dut.u_dcache.g_bank[mon_gbank].u_bank.u_r.amo_hit)) begin
+                if (REPLAY_LIMIT - dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.free_count_q > cov_replay_max)
+                    cov_replay_max = REPLAY_LIMIT - dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.free_count_q;
+                if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_r.r_lsu && !dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_r.r_fresh_issue
+                    && !dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_r.r_req[dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_r.REQ_PF_BIT]
+                    && (dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_r.dependency_hit || dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_r.last_write_hit
+                        || dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_r.amo_write_hit)) begin
                     mon_cancel_errors = mon_cancel_errors + 1; errors = errors + 1;
                     $display("ERROR %0t: monitor: bank %0d: a booked request sees a same-set hazard in stage R", $time, mon_gbank);
                 end
-                if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_r.r_kill)
+                if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_r.r_kill)
                     cov_pipe_conflict = cov_pipe_conflict + 1;
                 for (mon_src = 0; mon_src < 5; mon_src = mon_src + 1)
-                    if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.alloc[mon_src]
-                        && (|dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.deps_new[mon_src]))
+                    if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.source_allocate[mon_src]
+                        && (|dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.new_dependency[mon_src]))
                         cov_replay_conflict = cov_replay_conflict + 1;
                 for (mon_entry = 0; mon_entry < REPLAY_LIMIT; mon_entry = mon_entry + 1)
-                    if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.valid_q[mon_entry]
-                        && dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.state_q[mon_entry][MON_TRK_READY_B]
-                        && (|dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.deps_q[mon_entry]))
+                    if (dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.valid_q[mon_entry]
+                        && dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.state_q[mon_entry][MON_TRK_READY_B]
+                        && (|dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.dependency_q[mon_entry]))
                         cov_replay_held = cov_replay_held + 1;
-                if ((|dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.lowest_req)
-                    && !dut.u_dcache.g_bank[mon_gbank].u_bank.u_s0.u_tracker.lowest_credit)
+                if ((|dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.lowest_req)
+                    && !dut.u_dcache.g_bank[mon_gbank].u_bank.u_bank_s0.u_tracker.lowest_credit)
                     cov_replay_credit_stall = cov_replay_credit_stall + 1;
             end
         end
@@ -83,7 +83,7 @@
     integer s0_entry;
     task send_typed;
         input integer      port_num;
-        input [ADDR_W-1:0] addr;
+        input [ADDR_WIDTH-1:0] addr;
         input integer      amo_pct;
         begin
             if (can_send(port_num) && !rule_r3_clash(addr, port_num == ST_PORT)) begin
@@ -99,7 +99,7 @@
     task send_when_free;
         input integer      port_num;
         input [2:0]        kind;
-        input [ADDR_W-1:0] addr;
+        input [ADDR_WIDTH-1:0] addr;
         input [WDW-1:0]    data;
         integer            waited;
         begin
@@ -108,7 +108,7 @@
             send(port_num, kind, 1'b0, 2'd3, addr, data, OP_ADD, s0_entry);
         end
     endtask
-    function [ADDR_W-1:0] word_in_line;
+    function [ADDR_WIDTH-1:0] word_in_line;
         input integer tag_num, set_num, bank_num;
         begin
             word_in_line = line_addr(tag_num, set_num, bank_num) + 8 * ({$random(seed)} % 8);
@@ -178,7 +178,7 @@
     endtask
     task scenario_sameset;
         input integer pairs_n;
-        reg [ADDR_W-1:0] pair_addr;
+        reg [ADDR_WIDTH-1:0] pair_addr;
         reg [WDW-1:0]    pair_data;
         begin
             $display("=== scenario SAME-SET: %0d directed pairs on bank 3 ===", pairs_n);

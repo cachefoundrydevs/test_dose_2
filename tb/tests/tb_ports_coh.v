@@ -38,7 +38,7 @@ module tb_ports_coh;
     integer op_limit, rot, pp, kk, t_wait;
     integer n_modeb, n_maint;
     function line_outstanding;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer e;
         begin
             line_outstanding = 1'b0;
@@ -51,7 +51,7 @@ module tb_ports_coh;
         reg               nc, wr;
         reg [1:0]         size;
         reg [WDW-1:0]     wd;
-        reg [ADDR_W-1:0]  a;
+        reg [ADDR_WIDTH-1:0]  a;
         integer           r, ent, off;
         begin
             rot = rot + 1;
@@ -69,7 +69,7 @@ module tb_ports_coh;
                     else              a = line_addr({$random(seed)} % NT, {$random(seed)} % NS, {$random(seed)} % NB) + off;
                     if (!nc && pp == 2 && r >= 85 && r < 94) begin
                         size = (({$random(seed)} % 2) == 0) ? 2'd3 : 2'd2;
-                        a    = {a[ADDR_W-1:6], 3'd0, 3'd0} + ((size == 2'd2) ? (({$random(seed)} % 2) * 4) : 0);
+                        a    = {a[ADDR_WIDTH-1:6], 3'd0, 3'd0} + ((size == 2'd2) ? (({$random(seed)} % 2) * 4) : 0);
                         if (!rule_r3_clash(a, 1'b1))
                             send(pp, K_AMO, 1'b0, size, a, wd, {$random(seed)} % 9, ent);
                     end else if (!rule_r3_clash(a, wr)) begin
@@ -79,7 +79,7 @@ module tb_ports_coh;
             end
         end
     endtask
-    reg [ADDR_W-1:0] mb_a;
+    reg [ADDR_WIDTH-1:0] mb_a;
     reg [WDW-1:0]    mb_v;
     integer          mb_j;
     always @(posedge clk) begin
@@ -105,7 +105,7 @@ module tb_ports_coh;
     endtask
     task load_all;
         integer t, s, b, w, pr, n;
-        reg [ADDR_W-1:0] a;
+        reg [ADDR_WIDTH-1:0] a;
         integer ent;
         begin
             pr = 0;

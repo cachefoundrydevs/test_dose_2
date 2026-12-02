@@ -1,21 +1,21 @@
     localparam SETS = 4, WAYS = 2, LSU_BUF = 8, MSHR = 4, NCE = 2, VCS = 2, RFIFO = 4;
-    localparam ADDR_W   = `L1D_ADDR_W;
+    localparam ADDR_WIDTH   = `L1D_ADDR_W;
     localparam WDW      = `L1D_WRITE_DATA_WIDTH;
-    localparam IDX_BITS = `L1D_IDX_BITS;
+    localparam ROB_IDX_WIDTH = `L1D_IDX_BITS;
     localparam NB       = `L1D_NUM_BANKS;
     localparam LINE     = `L1D_LINE_BYTES;
     localparam AXI_DW   = `L1D_AXI_DATA_W;
     localparam AXI_AW   = `L1D_AXI_ADDR_W;
     localparam AXI_IDW  = 6;
     localparam MEM_BITS = 20;
-    localparam NIDX     = (1 << IDX_BITS);
+    localparam NIDX     = (1 << ROB_IDX_WIDTH);
     localparam SET_STRIDE = NB * LINE;
     localparam TAG_STRIDE = NB * SETS * LINE;
     localparam NC_BASE    = 32'h0008_0000;
     localparam LOCK_TO    = 200;
     localparam [2:0] C_LD = 3'd0, C_ST = 3'd1, C_LR = 3'd2, C_SC = 3'd3, C_AR = 3'd4, C_AW = 3'd5;
-    localparam [1:0] ST_I = 2'd0, ST_S = 2'd1, ST_E = 2'd2, ST_M = 2'd3;
-    localparam [2:0] VC_FREE = 3'd0, VC_VALID = 3'd1, VC_MOVING = 3'd2, VC_WBPEND = 3'd3;
+    localparam [1:0] STATE_INVALID = 2'd0, STATE_SHARED = 2'd1, STATE_EXCLUSIVE = 2'd2, STATE_MODIFIED = 2'd3;
+    localparam [2:0] VC_SLOT_FREE = 3'd0, VC_SLOT_VALID = 3'd1, VC_SLOT_MOVING = 3'd2, VC_SLOT_WB_PEND = 3'd3;
     reg clk = 1'b0;
     reg rst = 1'b1;
     always #5 clk = ~clk;
@@ -25,18 +25,18 @@
     reg  [3:0]          amo_op_cpu = 0;
     reg  [3:0]          amo_op_sel = 1;
     reg  [1:0]          mem_size_cpu = 0;
-    reg  [IDX_BITS-1:0] idx_from_cpu = 0;
-    reg  [ADDR_W-1:0]   PC_from_cpu = 0;
+    reg  [ROB_IDX_WIDTH-1:0] idx_from_cpu = 0;
+    reg  [ADDR_WIDTH-1:0]   PC_from_cpu = 0;
     reg  [WDW-1:0]      data_from_cpu = 0;
     wire                r_valid, r_rdwr;
     wire [1:0]          r_size, r_mid;
-    wire [IDX_BITS-1:0] r_idx;
+    wire [ROB_IDX_WIDTH-1:0] r_idx;
     wire [WDW-1:0]      r_data;
     reg                 snp_valid = 0, snp_inv = 0;
-    reg  [ADDR_W-1:0]   snp_addr = 0;
+    reg  [ADDR_WIDTH-1:0]   snp_addr = 0;
     wire                snp_ready;
     wire                snpr_valid, snpr_present, snpr_dirty;
-    wire [ADDR_W-1:0]   snpr_addr;
+    wire [ADDR_WIDTH-1:0]   snpr_addr;
     wire [LINE*8-1:0]   snpr_data;
     wire [AXI_IDW-1:0]  awid, arid, bid, rid;
     wire [AXI_AW-1:0]   awaddr, araddr;
@@ -80,7 +80,7 @@
         .m_axi_ruser(ruser), .m_axi_rvalid(rvalid), .m_axi_rready(rready)
     );
     reg              hold_v = 1'b0;
-    reg [ADDR_W-1:0] hold_a = 0;
+    reg [ADDR_WIDTH-1:0] hold_a = 0;
     reg [1:0]        sh_mode = 2'd1;
     wire             snpr_take = snpr_valid;
     axi_mem_model #(.ID_W(AXI_IDW), .ADDR_W(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
@@ -100,6 +100,14 @@
     integer          errors = 0;
     integer          cyc = 0;
     always @(negedge clk) cyc = cyc + 1;
+`ifdef TB_NO_ECC_EVENTS
+    always @(posedge clk) begin : no_ecc_event_monitor_proc
+        if (!rst && dut.u_ports.u_dcache.ecc_correctable_pulse) begin
+            errors = errors + 1;
+            $display("ERROR %0t: ecc_correctable_pulse in a test without error injection (wrong check bits written?)", $time);
+        end
+    end
+`endif
     reg              busy  [0:NIDX-1];
     reg              got_v [0:NIDX-1];
     reg [WDW-1:0]    got_d [0:NIDX-1];
@@ -124,7 +132,7 @@
     integer          sa_n = 0;
     integer          sa_t;
     reg              sa_present, sa_dirty;
-    reg [ADDR_W-1:0] sa_addr;
+    reg [ADDR_WIDTH-1:0] sa_addr;
     reg [LINE*8-1:0] sa_data;
     always @(posedge clk) begin
         if (!rst && snpr_take) begin
@@ -142,7 +150,7 @@
             n_ar = n_ar + 1;
             if (aruser) n_ar_uniq = n_ar_uniq + 1;
         end
-    function [ADDR_W-1:0] A;
+    function [ADDR_WIDTH-1:0] A;
         input integer t, s, b;
         begin
             A = t * TAG_STRIDE + s * SET_STRIDE + b * LINE;
@@ -162,7 +170,7 @@
         input  [2:0]        cls;
         input               nc;
         input  [1:0]        size;
-        input  [ADDR_W-1:0] a;
+        input  [ADDR_WIDTH-1:0] a;
         input  [WDW-1:0]    wd;
         output integer      idx;
         integer f, k;
@@ -215,7 +223,7 @@
         input  [2:0]        cls;
         input               nc;
         input  [1:0]        size;
-        input  [ADDR_W-1:0] a;
+        input  [ADDR_WIDTH-1:0] a;
         input  [WDW-1:0]    wd;
         output [WDW-1:0]    rd;
         integer idx;
@@ -225,7 +233,7 @@
         end
     endtask
     task snoop_send;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input              inv;
         begin
             @(negedge clk);
@@ -240,7 +248,7 @@
         end
     endtask
     task snoop;
-        input  [ADDR_W-1:0] a;
+        input  [ADDR_WIDTH-1:0] a;
         input               inv;
         output              present;
         output              dirty;
@@ -262,7 +270,7 @@
         end
     endtask
     task peek_state;
-        input  [ADDR_W-1:0] a;
+        input  [ADDR_WIDTH-1:0] a;
         output [1:0]        st;
         reg [2*WAYS-1:0] sts;
         reg [63:0]       t0, t1, tg;
@@ -273,55 +281,55 @@
             s  = (a / SET_STRIDE) % SETS;
             tg = a / TAG_STRIDE;
             case (b)
-                0: begin sts = dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.u_meta.states[s];
-                         t0 = dut.u_ports.u_dcache.g_bank[0].u_bank.u_r.u_tags.g_way[0].u_ram.mem[s];
-                         t1 = dut.u_ports.u_dcache.g_bank[0].u_bank.u_r.u_tags.g_way[1].u_ram.mem[s]; end
-                1: begin sts = dut.u_ports.u_dcache.g_bank[1].u_bank.u_s1.u_meta.states[s];
-                         t0 = dut.u_ports.u_dcache.g_bank[1].u_bank.u_r.u_tags.g_way[0].u_ram.mem[s];
-                         t1 = dut.u_ports.u_dcache.g_bank[1].u_bank.u_r.u_tags.g_way[1].u_ram.mem[s]; end
-                2: begin sts = dut.u_ports.u_dcache.g_bank[2].u_bank.u_s1.u_meta.states[s];
-                         t0 = dut.u_ports.u_dcache.g_bank[2].u_bank.u_r.u_tags.g_way[0].u_ram.mem[s];
-                         t1 = dut.u_ports.u_dcache.g_bank[2].u_bank.u_r.u_tags.g_way[1].u_ram.mem[s]; end
-                default: begin sts = dut.u_ports.u_dcache.g_bank[3].u_bank.u_s1.u_meta.states[s];
-                         t0 = dut.u_ports.u_dcache.g_bank[3].u_bank.u_r.u_tags.g_way[0].u_ram.mem[s];
-                         t1 = dut.u_ports.u_dcache.g_bank[3].u_bank.u_r.u_tags.g_way[1].u_ram.mem[s]; end
+                0: begin sts = dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.u_meta.states[s];
+                         t0 = dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_r.u_tag_array.g_way[0].u_way_tag_sram.memory[s];
+                         t1 = dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_r.u_tag_array.g_way[1].u_way_tag_sram.memory[s]; end
+                1: begin sts = dut.u_ports.u_dcache.g_bank[1].u_bank.u_bank_s1.u_meta.states[s];
+                         t0 = dut.u_ports.u_dcache.g_bank[1].u_bank.u_bank_r.u_tag_array.g_way[0].u_way_tag_sram.memory[s];
+                         t1 = dut.u_ports.u_dcache.g_bank[1].u_bank.u_bank_r.u_tag_array.g_way[1].u_way_tag_sram.memory[s]; end
+                2: begin sts = dut.u_ports.u_dcache.g_bank[2].u_bank.u_bank_s1.u_meta.states[s];
+                         t0 = dut.u_ports.u_dcache.g_bank[2].u_bank.u_bank_r.u_tag_array.g_way[0].u_way_tag_sram.memory[s];
+                         t1 = dut.u_ports.u_dcache.g_bank[2].u_bank.u_bank_r.u_tag_array.g_way[1].u_way_tag_sram.memory[s]; end
+                default: begin sts = dut.u_ports.u_dcache.g_bank[3].u_bank.u_bank_s1.u_meta.states[s];
+                         t0 = dut.u_ports.u_dcache.g_bank[3].u_bank.u_bank_r.u_tag_array.g_way[0].u_way_tag_sram.memory[s];
+                         t1 = dut.u_ports.u_dcache.g_bank[3].u_bank.u_bank_r.u_tag_array.g_way[1].u_way_tag_sram.memory[s]; end
             endcase
-            t0 = t0 & ((64'd1 << (ADDR_W - $clog2(TAG_STRIDE))) - 64'd1);
-            t1 = t1 & ((64'd1 << (ADDR_W - $clog2(TAG_STRIDE))) - 64'd1);
-            st = ST_I;
-            if (sts[1:0] != ST_I && t0 == tg) st = sts[1:0];
-            if (sts[3:2] != ST_I && t1 == tg) st = sts[3:2];
+            t0 = t0 & ((64'd1 << (ADDR_WIDTH - $clog2(TAG_STRIDE))) - 64'd1);
+            t1 = t1 & ((64'd1 << (ADDR_WIDTH - $clog2(TAG_STRIDE))) - 64'd1);
+            st = STATE_INVALID;
+            if (sts[1:0] != STATE_INVALID && t0 == tg) st = sts[1:0];
+            if (sts[3:2] != STATE_INVALID && t1 == tg) st = sts[3:2];
         end
     endtask
     task peek_vc;
-        input  [ADDR_W-1:0] a;
+        input  [ADDR_WIDTH-1:0] a;
         output              found;
         output [2:0]        vst;
         output              dirty;
         output              shared;
         integer b, k;
-        reg [ADDR_W-1:0] la;
+        reg [ADDR_WIDTH-1:0] la;
         begin
             repeat (8) @(negedge clk);
             b = (a / LINE) % NB;
-            found = 1'b0; vst = VC_FREE; dirty = 1'b0; shared = 1'b0;
+            found = 1'b0; vst = VC_SLOT_FREE; dirty = 1'b0; shared = 1'b0;
             for (k = 0; k < VCS; k = k + 1) begin
                 case (b)
-                    0: begin la = dut.u_ports.u_dcache.g_bank[0].u_bank.u_vc.la[k]; vst = dut.u_ports.u_dcache.g_bank[0].u_bank.u_vc.st[k];
-                             dirty = dut.u_ports.u_dcache.g_bank[0].u_bank.u_vc.dty[k]; shared = dut.u_ports.u_dcache.g_bank[0].u_bank.u_vc.shr[k]; end
-                    1: begin la = dut.u_ports.u_dcache.g_bank[1].u_bank.u_vc.la[k]; vst = dut.u_ports.u_dcache.g_bank[1].u_bank.u_vc.st[k];
-                             dirty = dut.u_ports.u_dcache.g_bank[1].u_bank.u_vc.dty[k]; shared = dut.u_ports.u_dcache.g_bank[1].u_bank.u_vc.shr[k]; end
-                    2: begin la = dut.u_ports.u_dcache.g_bank[2].u_bank.u_vc.la[k]; vst = dut.u_ports.u_dcache.g_bank[2].u_bank.u_vc.st[k];
-                             dirty = dut.u_ports.u_dcache.g_bank[2].u_bank.u_vc.dty[k]; shared = dut.u_ports.u_dcache.g_bank[2].u_bank.u_vc.shr[k]; end
-                    default: begin la = dut.u_ports.u_dcache.g_bank[3].u_bank.u_vc.la[k]; vst = dut.u_ports.u_dcache.g_bank[3].u_bank.u_vc.st[k];
-                             dirty = dut.u_ports.u_dcache.g_bank[3].u_bank.u_vc.dty[k]; shared = dut.u_ports.u_dcache.g_bank[3].u_bank.u_vc.shr[k]; end
+                    0: begin la = dut.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.slot_line_addr[k]; vst = dut.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.slot_state[k];
+                             dirty = dut.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.slot_dirty[k]; shared = dut.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.slot_shared[k]; end
+                    1: begin la = dut.u_ports.u_dcache.g_bank[1].u_bank.u_victim_cache.slot_line_addr[k]; vst = dut.u_ports.u_dcache.g_bank[1].u_bank.u_victim_cache.slot_state[k];
+                             dirty = dut.u_ports.u_dcache.g_bank[1].u_bank.u_victim_cache.slot_dirty[k]; shared = dut.u_ports.u_dcache.g_bank[1].u_bank.u_victim_cache.slot_shared[k]; end
+                    2: begin la = dut.u_ports.u_dcache.g_bank[2].u_bank.u_victim_cache.slot_line_addr[k]; vst = dut.u_ports.u_dcache.g_bank[2].u_bank.u_victim_cache.slot_state[k];
+                             dirty = dut.u_ports.u_dcache.g_bank[2].u_bank.u_victim_cache.slot_dirty[k]; shared = dut.u_ports.u_dcache.g_bank[2].u_bank.u_victim_cache.slot_shared[k]; end
+                    default: begin la = dut.u_ports.u_dcache.g_bank[3].u_bank.u_victim_cache.slot_line_addr[k]; vst = dut.u_ports.u_dcache.g_bank[3].u_bank.u_victim_cache.slot_state[k];
+                             dirty = dut.u_ports.u_dcache.g_bank[3].u_bank.u_victim_cache.slot_dirty[k]; shared = dut.u_ports.u_dcache.g_bank[3].u_bank.u_victim_cache.slot_shared[k]; end
                 endcase
-                if (vst != VC_FREE && la == (a / LINE)) begin
+                if (vst != VC_SLOT_FREE && la == (a / LINE)) begin
                     found = 1'b1;
                     k = VCS;
                 end
             end
-            if (!found) begin vst = VC_FREE; dirty = 1'b0; shared = 1'b0; end
+            if (!found) begin vst = VC_SLOT_FREE; dirty = 1'b0; shared = 1'b0; end
         end
     endtask
     task idle;
@@ -331,14 +339,14 @@
         end
     endtask
     function [63:0] mem64;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer k;
         begin
             for (k = 0; k < 8; k = k + 1) mem64[k*8 +: 8] = u_mem.mem[a[MEM_BITS-1:0] + k];
         end
     endfunction
     function [63:0] pat64;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer k, x;
         begin
             for (k = 0; k < 8; k = k + 1) begin

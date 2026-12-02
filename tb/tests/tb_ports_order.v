@@ -29,7 +29,7 @@ module tb_ports_order;
     localparam ONE_BANK = 0;
 `endif
 `include "tb_ports_common.vh"
-    function [ADDR_W-1:0] hot_line;
+    function [ADDR_WIDTH-1:0] hot_line;
         input integer i;
         begin
             if (ONE_BANK != 0) hot_line = line_addr(1 + i, 0, 1);
@@ -38,11 +38,11 @@ module tb_ports_order;
     endfunction
     integer ev_raw, ev_war, ev_waw, ev_from_line;
     integer e_a, e_b, e_c, e_d, e_e;
-    reg [ADDR_W-1:0] la, lb;
+    reg [ADDR_WIDTH-1:0] la, lb;
     integer op_limit, rot, pp, kk, li, q;
     task cover_cross;
         input integer      pt;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input              wr;
         integer e;
         begin
@@ -59,7 +59,7 @@ module tb_ports_order;
         reg               nc, wr;
         reg [1:0]         size;
         reg [WDW-1:0]     wd;
-        reg [ADDR_W-1:0]  a;
+        reg [ADDR_WIDTH-1:0]  a;
         integer           r, ent, off;
         begin
             rot = rot + 1;
@@ -131,7 +131,7 @@ module tb_ports_order;
     generate
         for (gb = 0; gb < NB; gb = gb + 1) begin : g_cov
             always @(posedge clk) if (!rst) begin
-                if (dut.u_dcache.u_front.g_bank[gb].u_order.pop)
+                if (dut.u_dcache.u_port_front.g_bank[gb].u_bank_order.pop)
                     ev_from_line = ev_from_line + 1;
             end
         end

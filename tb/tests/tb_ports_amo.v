@@ -25,7 +25,7 @@ module tb_ports_amo;
 `endif
     localparam [3:0] AMO_PORTS = 4'b0100;
 `include "tb_ports_common.vh"
-    function [ADDR_W-1:0] amo_line;
+    function [ADDR_WIDTH-1:0] amo_line;
         input integer i;
         begin
             case (i)
@@ -55,7 +55,7 @@ module tb_ports_amo;
         input integer      pt;
         input [2:0]        kind;
         input [1:0]        size;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [WDW-1:0]    wd;
         input [3:0]        op;
         output integer     entry;
@@ -74,7 +74,7 @@ module tb_ports_amo;
         reg               wr;
         reg [1:0]         size;
         reg [WDW-1:0]     wd;
-        reg [ADDR_W-1:0]  a;
+        reg [ADDR_WIDTH-1:0]  a;
         reg [3:0]         op;
         integer           r, ent, off, li;
         begin
@@ -111,7 +111,7 @@ module tb_ports_amo;
     endtask
     task counter_race;
         input integer n_add;
-        reg [ADDR_W-1:0] ctr;
+        reg [ADDR_WIDTH-1:0] ctr;
         integer adds, ent, pr, t;
         begin
             ctr  = amo_line(1) + 8;
@@ -142,7 +142,7 @@ module tb_ports_amo;
     endtask
     task do_sc;
         input integer      pt;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [WDW-1:0]    v;
         input integer      must;
         input [8*48-1:0]   what;
@@ -166,7 +166,7 @@ module tb_ports_amo;
     task lrsc_round;
         input integer round;
         integer kind, ctr_i, pl, ps, pi, e_lr, e_x, e_y, n_x, kx;
-        reg [ADDR_W-1:0] ctr, other_line, w3;
+        reg [ADDR_WIDTH-1:0] ctr, other_line, w3;
         reg [WDW-1:0]    v;
         begin
             kind  = round % 7;
@@ -228,7 +228,7 @@ module tb_ports_amo;
     generate
         for (gb = 0; gb < NB; gb = gb + 1) begin : g_cov
             always @(posedge clk) if (!rst) begin
-                if (dut.u_dcache.u_front.g_bank[gb].u_order.pop)
+                if (dut.u_dcache.u_port_front.g_bank[gb].u_bank_order.pop)
                     ev_from_line = ev_from_line + 1;
             end
         end

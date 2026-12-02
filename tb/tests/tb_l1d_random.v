@@ -24,16 +24,16 @@ module tb_l1d_random;
 `else
     localparam SHARED_PCT = 0;
 `endif
-    localparam ADDR_W   = `L1D_ADDR_W;
+    localparam ADDR_WIDTH   = `L1D_ADDR_W;
     localparam WDW      = `L1D_WRITE_DATA_WIDTH;
-    localparam IDX_BITS = `L1D_IDX_BITS;
+    localparam ROB_IDX_WIDTH = `L1D_IDX_BITS;
     localparam NB       = `L1D_NUM_BANKS;
     localparam LINE     = `L1D_LINE_BYTES;
     localparam AXI_DW   = `L1D_AXI_DATA_W;
     localparam AXI_AW   = `L1D_AXI_ADDR_W;
     localparam AXI_IDW  = 6;
     localparam MEM_BITS = 20;
-    localparam NIDX     = (1 << IDX_BITS);
+    localparam NIDX     = (1 << ROB_IDX_WIDTH);
     localparam SET_STRIDE = NB * LINE;
     localparam TAG_STRIDE = NB * SETS * LINE;
     localparam NT         = WAYS + VCS + 3;
@@ -49,13 +49,13 @@ module tb_l1d_random;
     reg                 valid_cpu = 0, cacheable = 1, rd_wr_cpu = 0;
     reg  [1:0]          mem_size_cpu = 0;
     reg  [1:0]          master_id_from_cpu = 0;
-    reg  [IDX_BITS-1:0] idx_from_cpu = 0;
-    reg  [ADDR_W-1:0]   PC_from_cpu = 0;
+    reg  [ROB_IDX_WIDTH-1:0] idx_from_cpu = 0;
+    reg  [ADDR_WIDTH-1:0]   PC_from_cpu = 0;
     reg  [WDW-1:0]      data_from_cpu = 0;
     reg                 read_enable_from_lsu = 1;
     wire                r_valid, r_rdwr;
     wire [1:0]          r_size, r_mid;
-    wire [IDX_BITS-1:0] r_idx;
+    wire [ROB_IDX_WIDTH-1:0] r_idx;
     wire [WDW-1:0]      r_data;
     wire [AXI_IDW-1:0]  awid, arid, bid, rid;
     wire [AXI_AW-1:0]   awaddr, araddr;
@@ -79,7 +79,7 @@ module tb_l1d_random;
         .cpu_request_addr(PC_from_cpu), .cpu_request_store_data(data_from_cpu),
         .cpu_request_is_atomic(1'b0), .cpu_request_atomic_is_amo(1'b0), .cpu_request_amo_op(4'd0),
         .input_queue_full(stop),
-        .snoop_request_valid(1'b0), .snoop_request_ready(), .snoop_request_addr({ADDR_W{1'b0}}), .snoop_request_invalidate(1'b0),
+        .snoop_request_valid(1'b0), .snoop_request_ready(), .snoop_request_addr({ADDR_WIDTH{1'b0}}), .snoop_request_invalidate(1'b0),
         .snoop_response_valid(snpr_valid), .snoop_response_ready(1'b1), .snoop_response_addr(), .snoop_response_present(), .snoop_response_dirty(), .snoop_response_data(),
         .amo_lock_timeout_sticky(amo_err),
         .lsu_response_read_enable(read_enable_from_lsu),
@@ -117,7 +117,7 @@ module tb_l1d_random;
     reg           out_wr   [0:NIDX-1];
     reg [1:0]     out_size [0:NIDX-1];
     reg [WDW-1:0] out_exp  [0:NIDX-1];
-    reg [ADDR_W-1:0] out_addr [0:NIDX-1];
+    reg [ADDR_WIDTH-1:0] out_addr [0:NIDX-1];
     integer seed, i, errors, issued, answered, n_out, cycles;
     integer op_limit;
     integer n_load, n_store, n_nc;
@@ -127,7 +127,7 @@ module tb_l1d_random;
             pattern = (a * 37) ^ (a >> 7) ^ 8'h5A;
         end
     endfunction
-    function [ADDR_W-1:0] rand_addr;
+    function [ADDR_WIDTH-1:0] rand_addr;
         input        nc;
         input [1:0]  size;
         integer t, s, b, off;
@@ -144,7 +144,7 @@ module tb_l1d_random;
         end
     endfunction
     function [WDW-1:0] ref_read;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [1:0]        size;
         integer k;
         begin
@@ -157,7 +157,7 @@ module tb_l1d_random;
         input        nc;
         input        wr;
         input [1:0]  size;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [WDW-1:0]    wd;
         integer f, k;
         begin
@@ -371,18 +371,18 @@ module tb_l1d_random;
     generate
         for (gb = 0; gb < NB; gb = gb + 1) begin : g_cov
             always @(posedge clk) if (!rst) begin
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s2.s2_lsu && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_hit)        ev_hit     = ev_hit + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.m_alloc && !dut.u_ports.u_dcache.g_bank[gb].u_bank.m_swap)      ev_miss    = ev_miss + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.s3_load && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s2.s3_from_vc)   ev_vc_load = ev_vc_load + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.vc_swap)                                       ev_swap    = ev_swap + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s2.s2_lsu && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_hit)        ev_hit     = ev_hit + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.mshr_allocate && !dut.u_ports.u_dcache.g_bank[gb].u_bank.mshr_allocate_swap)      ev_miss    = ev_miss + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_rsp_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s2.rsp_from_vc)   ev_vc_load = ev_vc_load + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.vc_swap_start)                                       ev_swap    = ev_swap + 1;
                 if (dut.u_ports.u_dcache.g_bank[gb].u_bank.vc_wr_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.vc_wr_ready) ev_wb   = ev_wb + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.act_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.act_code == 3'd1) ev_wmshr = ev_wmshr + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.act_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.act_code == 3'd2) ev_wany  = ev_wany + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.act_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.act_code == 3'd3) ev_wvc   = ev_wvc + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.r_held)                                        ev_held    = ev_held + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.n_alloc)                                       ev_nc      = ev_nc + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s1.s1_lsu_th && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s1.m_upg)       ev_upg     = ev_upg + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s1.m_ev == 4'd4 && dut.u_ports.u_dcache.g_bank[gb].u_bank.q1_state == 2'd1) ev_ins_s = ev_ins_s + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_action_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_action_code == 3'd1) ev_wmshr = ev_wmshr + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_action_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_action_code == 3'd2) ev_wany  = ev_wany + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_action_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_action_code == 3'd3) ev_wvc   = ev_wvc + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.refill_held)                                        ev_held    = ev_held + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.nc_allocate)                                       ev_nc      = ev_nc + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s1.s1_lsu_tag_hit && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s1.upgrade_needed)       ev_upg     = ev_upg + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s1.meta_event_code == 4'd4 && dut.u_ports.u_dcache.g_bank[gb].u_bank.install_state == 2'd1) ev_ins_s = ev_ins_s + 1;
             end
         end
     endgenerate

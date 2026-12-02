@@ -39,16 +39,16 @@ module tb_l1d_coh;
 `else
     localparam ATOM = 1;
 `endif
-    localparam ADDR_W   = `L1D_ADDR_W;
+    localparam ADDR_WIDTH   = `L1D_ADDR_W;
     localparam WDW      = `L1D_WRITE_DATA_WIDTH;
-    localparam IDX_BITS = `L1D_IDX_BITS;
+    localparam ROB_IDX_WIDTH = `L1D_IDX_BITS;
     localparam NB       = `L1D_NUM_BANKS;
     localparam LINE     = `L1D_LINE_BYTES;
     localparam AXI_DW   = `L1D_AXI_DATA_W;
     localparam AXI_AW   = `L1D_AXI_ADDR_W;
     localparam AXI_IDW  = 6;
     localparam MEM_BITS = 20;
-    localparam NIDX     = (1 << IDX_BITS);
+    localparam NIDX     = (1 << ROB_IDX_WIDTH);
     localparam OPEN_N   = 12;
     localparam N_ATOM   = 2;
     localparam SET_STRIDE = NB * LINE;
@@ -68,18 +68,18 @@ module tb_l1d_coh;
     reg  [3:0]          amo_op_cpu = 0;
     reg  [1:0]          mem_size_cpu = 0;
     reg  [1:0]          master_id_from_cpu = 0;
-    reg  [IDX_BITS-1:0] idx_from_cpu = 0;
-    reg  [ADDR_W-1:0]   PC_from_cpu = 0;
+    reg  [ROB_IDX_WIDTH-1:0] idx_from_cpu = 0;
+    reg  [ADDR_WIDTH-1:0]   PC_from_cpu = 0;
     reg  [WDW-1:0]      data_from_cpu = 0;
     reg                 read_enable_from_lsu = 1;
     wire                r_valid, r_rdwr;
     wire [1:0]          r_size, r_mid;
-    wire [IDX_BITS-1:0] r_idx;
+    wire [ROB_IDX_WIDTH-1:0] r_idx;
     wire [WDW-1:0]      r_data;
     wire                snp_valid, snp_ready, snp_inv;
-    wire [ADDR_W-1:0]   snp_addr;
+    wire [ADDR_WIDTH-1:0]   snp_addr;
     wire                snpr_valid, snpr_ready, snpr_present, snpr_dirty;
-    wire [ADDR_W-1:0]   snpr_addr;
+    wire [ADDR_WIDTH-1:0]   snpr_addr;
     wire [LINE*8-1:0]   snpr_data;
     wire [AXI_IDW-1:0]  awid, arid, bid, rid;
     wire [AXI_AW-1:0]   awaddr, araddr;
@@ -92,7 +92,7 @@ module tb_l1d_coh;
     wire [AXI_DW-1:0]   wdata, rdata;
     wire [AXI_DW/8-1:0] wstrb;
     wire [15:0]              pend_v;
-    wire [16*ADDR_W-1:0]     pend_a;
+    wire [16*ADDR_WIDTH-1:0]     pend_a;
     `L1D_TB_TOP #(
         .SETS(SETS), .WAYS(WAYS), .LSU_BUF_DEPTH(LSU_BUF), .MSHR_ENTRIES(MSHR),
         .MSHR_NC_ENTRIES(NCE), .VC_SLOTS(VCS), .RESP_FIFO_DEPTH(RFIFO), .AXI_ID_W(AXI_IDW)
@@ -126,9 +126,9 @@ module tb_l1d_coh;
         .rd_pend_valid(pend_v), .rd_pend_addr(pend_a)
     );
     wire [OPEN_N-1:0]        hold_v;
-    wire [OPEN_N*ADDR_W-1:0] hold_a;
+    wire [OPEN_N*ADDR_WIDTH-1:0] hold_a;
     wire                     r_busy, bd_valid, rdone_valid, rdone_unique;
-    wire [ADDR_W-1:0]        r_line, bd_addr, rdone_line;
+    wire [ADDR_WIDTH-1:0]        r_line, bd_addr, rdone_line;
     wire [LINE*8-1:0]        bd_data;
     axi_mem_model #(.ID_W(AXI_IDW), .ADDR_W(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
                     .LAT(8), .READY_PCT(70), .SEED(SEED0 + 7), .SHARED_PCT(SHARED_PCT),
@@ -146,11 +146,11 @@ module tb_l1d_coh;
     );
     reg         snp_en = 1'b0;
     reg         focus_v;
-    reg  [ADDR_W-1:0] focus_a;
+    reg  [ADDR_WIDTH-1:0] focus_a;
     wire        ans_valid, ans_inv, ans_present, ans_dirty, sg_idle;
-    wire [ADDR_W-1:0] ans_line;
+    wire [ADDR_WIDTH-1:0] ans_line;
     wire [31:0] sg_err;
-    snoop_gen #(.PEND_N(16), .ADDR_W(ADDR_W), .LINE(LINE), .NB(NB), .TAG_STRIDE(TAG_STRIDE), .SET_STRIDE(SET_STRIDE),
+    snoop_gen #(.PEND_N(16), .ADDR_W(ADDR_WIDTH), .LINE(LINE), .NB(NB), .TAG_STRIDE(TAG_STRIDE), .SET_STRIDE(SET_STRIDE),
                 .NT(NT), .NS(NS), .OPEN_N(OPEN_N), .COOL(2), .SEED(SEED0 + 13),
                 .SNP_PCT(SNP_PCT), .INV_PCT(50), .READY_PCT(80)) u_snp (
         .clk(clk), .rst(rst), .enable(snp_en), .focus_v(focus_v), .focus_a(focus_a),
@@ -173,12 +173,12 @@ module tb_l1d_coh;
     reg [1:0]        out_size [0:NIDX-1];
     reg [WDW-1:0]    out_exp  [0:NIDX-1];
     reg [WDW-1:0]    out_wd   [0:NIDX-1];
-    reg [ADDR_W-1:0] out_addr [0:NIDX-1];
+    reg [ADDR_WIDTH-1:0] out_addr [0:NIDX-1];
     reg              out_nc   [0:NIDX-1];
     integer          out_slot [0:NIDX-1];
     integer          out_t    [0:NIDX-1];
     reg [2:0]        at_st   [0:N_ATOM-1];
-    reg [ADDR_W-1:0] at_addr [0:N_ATOM-1];
+    reg [ADDR_WIDTH-1:0] at_addr [0:N_ATOM-1];
     reg              at_brk  [0:N_ATOM-1];
     reg [WDW-1:0]    at_old  [0:N_ATOM-1];
     integer          at_t    [0:N_ATOM-1];
@@ -195,14 +195,14 @@ module tb_l1d_coh;
             pattern = (a * 37) ^ (a >> 7) ^ 8'h5A;
         end
     endfunction
-    function [ADDR_W-1:0] line_of;
-        input [ADDR_W-1:0] a;
+    function [ADDR_WIDTH-1:0] line_of;
+        input [ADDR_WIDTH-1:0] a;
         begin
             line_of = a & ~(LINE - 1);
         end
     endfunction
     function integer pidx;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer t, s, b, r;
         begin
             t = a / TAG_STRIDE;
@@ -215,12 +215,12 @@ module tb_l1d_coh;
         end
     endfunction
     function integer bank_of;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         begin
             bank_of = (a / LINE) % NB;
         end
     endfunction
-    function [ADDR_W-1:0] rand_addr;
+    function [ADDR_WIDTH-1:0] rand_addr;
         input        nc;
         input [1:0]  size;
         integer t, s, b, off;
@@ -237,7 +237,7 @@ module tb_l1d_coh;
         end
     endfunction
     function [WDW-1:0] ref_read;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [1:0]        size;
         integer k;
         begin
@@ -247,7 +247,7 @@ module tb_l1d_coh;
         end
     endfunction
     task ref_write;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [1:0]        size;
         input [WDW-1:0]    wd;
         integer k;
@@ -257,7 +257,7 @@ module tb_l1d_coh;
         end
     endtask
     function line_locked;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer q;
         begin
             line_locked = 1'b0;
@@ -268,7 +268,7 @@ module tb_l1d_coh;
         end
     endfunction
     function line_in_atom;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer q;
         begin
             line_in_atom = 1'b0;
@@ -277,7 +277,7 @@ module tb_l1d_coh;
         end
     endfunction
     function line_outstanding;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer q;
         begin
             line_outstanding = 1'b0;
@@ -316,7 +316,7 @@ module tb_l1d_coh;
         input [2:0]        cls;
         input              nc;
         input [1:0]        size;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [WDW-1:0]    wd;
         input integer      slot;
         integer f, k, q;
@@ -367,7 +367,7 @@ module tb_l1d_coh;
         reg nc, wr;
         reg [1:0] size;
         reg [WDW-1:0] wd;
-        reg [ADDR_W-1:0] a;
+        reg [ADDR_WIDTH-1:0] a;
         integer q, room, r, tries;
         begin
             valid_cpu = 1'b0;
@@ -517,7 +517,7 @@ module tb_l1d_coh;
             end
         end
     end
-    reg [ADDR_W-1:0] mb_a;
+    reg [ADDR_WIDTH-1:0] mb_a;
     reg [WDW-1:0]    mb_v;
     always @(posedge clk) begin
         if (!rst && MODE_B && ans_valid && ans_inv && snp_en &&
@@ -533,7 +533,7 @@ module tb_l1d_coh;
         end
     end
     integer fq;
-    initial begin focus_v = 1'b0; focus_a = {ADDR_W{1'b0}}; end
+    initial begin focus_v = 1'b0; focus_a = {ADDR_WIDTH{1'b0}}; end
     always @(negedge clk) begin
         focus_v = 1'b0;
         for (fq = N_ATOM - 1; fq >= 0; fq = fq - 1)
@@ -688,19 +688,19 @@ module tb_l1d_coh;
     generate
         for (gb = 0; gb < NB; gb = gb + 1) begin : g_cov
             always @(posedge clk) if (!rst) begin
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s2.s2_snp && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_snp_hit)    ev_snp_hit  = ev_snp_hit + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s2.s2_snp && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_hand)       ev_snp_hand = ev_snp_hand + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.vc_snp)                                        ev_snp_vc   = ev_snp_vc + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.snp_act_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.snp_act_code == 2'd1) ev_snp_wmshr = ev_snp_wmshr + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.snp_act_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.snp_act_code == 2'd2) ev_snp_wvc   = ev_snp_wvc + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s2.s2_snp && !dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_snp_hit && dut.u_ports.u_dcache.g_bank[gb].u_bank.mshr_hit &&
-                    !dut.u_ports.u_dcache.g_bank[gb].u_bank.mshr_hasd)                                    ev_snp_mshr_np = ev_snp_mshr_np + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s1.s1_lsu_th && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s1.m_upg)       ev_upg      = ev_upg + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.lock_snp && !dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s0.u_snp.buffer_empty)  ev_lock_snp = ev_lock_snp + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.lock_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s0.oldest_ready_valid == 1'b0 &&
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s2.s2_snp && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_snp_hit)    ev_snp_hit  = ev_snp_hit + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s2.s2_snp && dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_snp_hands_data)       ev_snp_hand = ev_snp_hand + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.vc_snp_hit)                                        ev_snp_vc   = ev_snp_vc + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.snp_action_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.snp_action_code == 2'd1) ev_snp_wmshr = ev_snp_wmshr + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.snp_action_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.snp_action_code == 2'd2) ev_snp_wvc   = ev_snp_wvc + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s2.s2_snp && !dut.u_ports.u_dcache.g_bank[gb].u_bank.s2_snp_hit && dut.u_ports.u_dcache.g_bank[gb].u_bank.mshr_hit &&
+                    !dut.u_ports.u_dcache.g_bank[gb].u_bank.mshr_hit_has_data)                                    ev_snp_mshr_np = ev_snp_mshr_np + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s1.s1_lsu_tag_hit && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s1.upgrade_needed)       ev_upg      = ev_upg + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.amo_lock_snoop_hold && !dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s0.u_snp.buffer_empty)  ev_lock_snp = ev_lock_snp + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.amo_lock_valid && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s0.oldest_ready_valid == 1'b0 &&
                     !dut.u_ports.u_dcache.g_bank[gb].u_bank.tracker_empty)                                    ev_lock_lsu = ev_lock_lsu + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s1.s1_refill && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s1.v_locked)  ev_vict_lock = ev_vict_lock + 1;
-                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_s1.m_ev == 4'd4 && dut.u_ports.u_dcache.g_bank[gb].u_bank.q1_state == 2'd1) ev_ins_s = ev_ins_s + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s1.s1_refill && dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s1.victim_is_locked)  ev_vict_lock = ev_vict_lock + 1;
+                if (dut.u_ports.u_dcache.g_bank[gb].u_bank.u_bank_s1.meta_event_code == 4'd4 && dut.u_ports.u_dcache.g_bank[gb].u_bank.install_state == 2'd1) ev_ins_s = ev_ins_s + 1;
             end
         end
     endgenerate

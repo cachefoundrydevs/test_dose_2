@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 module snoop_gen #(
-    parameter ADDR_W     = 64,
+    parameter ADDR_WIDTH     = 64,
     parameter LINE       = 64,
     parameter NB         = 4,
     parameter TAG_STRIDE = 16384,
@@ -20,34 +20,34 @@ module snoop_gen #(
     input  wire                     rst,
     input  wire                     enable,
     input  wire                     focus_v,
-    input  wire [ADDR_W-1:0]        focus_a,
+    input  wire [ADDR_WIDTH-1:0]        focus_a,
     output reg                      snp_valid,
     input  wire                     snp_ready,
-    output reg  [ADDR_W-1:0]        snp_addr,
+    output reg  [ADDR_WIDTH-1:0]        snp_addr,
     output reg                      snp_inv,
     input  wire                     snpr_valid,
     output reg                      snpr_ready,
-    input  wire [ADDR_W-1:0]        snpr_addr,
+    input  wire [ADDR_WIDTH-1:0]        snpr_addr,
     input  wire                     snpr_present,
     input  wire                     snpr_dirty,
     input  wire [LINE*8-1:0]        snpr_data,
     input  wire                     r_busy,
-    input  wire [ADDR_W-1:0]        r_line,
+    input  wire [ADDR_WIDTH-1:0]        r_line,
     input  wire [PEND_N-1:0]        pend_v,
-    input  wire [PEND_N*ADDR_W-1:0] pend_a,
+    input  wire [PEND_N*ADDR_WIDTH-1:0] pend_a,
     output reg  [OPEN_N-1:0]        hold_v,
-    output reg  [OPEN_N*ADDR_W-1:0] hold_a,
+    output reg  [OPEN_N*ADDR_WIDTH-1:0] hold_a,
     output wire                     bd_valid,
-    output wire [ADDR_W-1:0]        bd_addr,
+    output wire [ADDR_WIDTH-1:0]        bd_addr,
     output wire [LINE*8-1:0]        bd_data,
     input  wire                     rdone_valid,
-    input  wire [ADDR_W-1:0]        rdone_line,
+    input  wire [ADDR_WIDTH-1:0]        rdone_line,
     input  wire                     rdone_unique,
     input  wire                     aw_fire,
-    input  wire [ADDR_W-1:0]        aw_addr,
+    input  wire [ADDR_WIDTH-1:0]        aw_addr,
     input  wire [7:0]               aw_len,
     output reg                      ans_valid,
-    output reg  [ADDR_W-1:0]        ans_line,
+    output reg  [ADDR_WIDTH-1:0]        ans_line,
     output reg                      ans_inv,
     output reg                      ans_present,
     output reg                      ans_dirty,
@@ -60,7 +60,7 @@ module snoop_gen #(
     integer seed;
     reg [1:0]        given [0:NL-1];
     reg [1:0]        ost   [0:OPEN_N-1];
-    reg [ADDR_W-1:0] oline [0:OPEN_N-1];
+    reg [ADDR_WIDTH-1:0] oline [0:OPEN_N-1];
     reg              oinv  [0:OPEN_N-1];
     integer          ocool [0:OPEN_N-1];
     integer n_sent, n_inv, n_ans, n_present, n_dirty, n_absent, n_cancel;
@@ -69,14 +69,14 @@ module snoop_gen #(
     integer   k, f, idx;
     reg       busy_line;
     reg       pend_hit;
-    function [ADDR_W-1:0] line_of;
-        input [ADDR_W-1:0] a;
+    function [ADDR_WIDTH-1:0] line_of;
+        input [ADDR_WIDTH-1:0] a;
         begin
             line_of = a & ~(LINE - 1);
         end
     endfunction
     function integer pidx;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer t, s, b, r;
         begin
             t = a / TAG_STRIDE;
@@ -88,7 +88,7 @@ module snoop_gen #(
             else                            pidx = -1;
         end
     endfunction
-    function [ADDR_W-1:0] rand_line;
+    function [ADDR_WIDTH-1:0] rand_line;
         input integer dummy;
         integer t, s, b;
         begin
@@ -112,19 +112,19 @@ module snoop_gen #(
     always @* begin
         for (k = 0; k < OPEN_N; k = k + 1) begin
             hold_v[k]                 = (ost[k] != O_FREE);
-            hold_a[k*ADDR_W +: ADDR_W] = oline[k];
+            hold_a[k*ADDR_WIDTH +: ADDR_WIDTH] = oline[k];
         end
     end
     initial begin
         seed = SEED;
         n_sent = 0; n_inv = 0; n_ans = 0; n_present = 0; n_dirty = 0; n_absent = 0; n_cancel = 0;
     end
-    reg [ADDR_W-1:0] cand;
+    reg [ADDR_WIDTH-1:0] cand;
     integer          pi;
     always @(posedge clk) begin
         if (rst) begin
             snp_valid  <= 1'b0;
-            snp_addr   <= {ADDR_W{1'b0}};
+            snp_addr   <= {ADDR_WIDTH{1'b0}};
             snp_inv    <= 1'b0;
             snpr_ready <= 1'b0;
             ans_valid  <= 1'b0;
@@ -132,7 +132,7 @@ module snoop_gen #(
             err_cnt    <= 0;
             for (k = 0; k < OPEN_N; k = k + 1) begin
                 ost[k]   <= O_FREE;
-                oline[k] <= {ADDR_W{1'b0}};
+                oline[k] <= {ADDR_WIDTH{1'b0}};
                 oinv[k]  <= 1'b0;
                 ocool[k] <= 0;
             end
@@ -201,7 +201,7 @@ module snoop_gen #(
                         f    = -1;
                         busy_line = r_busy && (line_of(r_line) == cand);
                         for (k = 0; k < PEND_N; k = k + 1)
-                            if (pend_v[k] === 1'b1 && line_of(pend_a[k*ADDR_W +: ADDR_W]) == cand) busy_line = 1'b1;
+                            if (pend_v[k] === 1'b1 && line_of(pend_a[k*ADDR_WIDTH +: ADDR_WIDTH]) == cand) busy_line = 1'b1;
                         for (k = 0; k < OPEN_N; k = k + 1) begin
                             if (ost[k] != O_FREE && oline[k] == cand) busy_line = 1'b1;
                             if (ost[k] == O_FREE && f < 0) f = k;
@@ -218,7 +218,7 @@ module snoop_gen #(
                 2'd1: begin
                     pend_hit = 1'b0;
                     for (k = 0; k < PEND_N; k = k + 1)
-                        if (pend_v[k] === 1'b1 && line_of(pend_a[k*ADDR_W +: ADDR_W]) == oline[cur]) pend_hit = 1'b1;
+                        if (pend_v[k] === 1'b1 && line_of(pend_a[k*ADDR_WIDTH +: ADDR_WIDTH]) == oline[cur]) pend_hit = 1'b1;
                     if ((r_busy && line_of(r_line) == oline[cur]) || pend_hit) begin
                         ost[cur] <= O_FREE;
                         n_cancel = n_cancel + 1;

@@ -12,9 +12,9 @@ module tb_latency;
 `else
     localparam BLAT = 6;
 `endif
-    localparam ADDR_W   = `L1D_ADDR_W;
+    localparam ADDR_WIDTH   = `L1D_ADDR_W;
     localparam WDW      = `L1D_WRITE_DATA_WIDTH;
-    localparam IDX_BITS = `L1D_IDX_BITS;
+    localparam ROB_IDX_WIDTH = `L1D_IDX_BITS;
     localparam NB       = `L1D_NUM_BANKS;
     localparam LINE     = `L1D_LINE_BYTES;
     localparam SETS     = `L1D_SETS;
@@ -26,9 +26,9 @@ module tb_latency;
     localparam PKT_LINE_EXTRA = 2 + BEATS;
     localparam PKT_NC_EXTRA   = 3;
     localparam OFF_W    = $clog2(LINE);
-    localparam BANK_W   = $clog2(NB);
+    localparam BANK_WIDTH   = $clog2(NB);
     localparam SET_W    = $clog2(SETS);
-    localparam TAG_LSB  = OFF_W + BANK_W + SET_W;
+    localparam TAG_LSB  = OFF_W + BANK_WIDTH + SET_W;
     reg clk = 1'b0;
     reg rst = 1'b1;
     always #5 clk = ~clk;
@@ -39,13 +39,13 @@ module tb_latency;
     reg                 valid_cpu = 0, cacheable = 1, rd_wr_cpu = 0;
     reg  [1:0]          mem_size_cpu = 3;
     reg  [1:0]          master_id_from_cpu = 0;
-    reg  [IDX_BITS-1:0] idx_from_cpu = 0;
-    reg  [ADDR_W-1:0]   PC_from_cpu = 0;
+    reg  [ROB_IDX_WIDTH-1:0] idx_from_cpu = 0;
+    reg  [ADDR_WIDTH-1:0]   PC_from_cpu = 0;
     reg  [WDW-1:0]      data_from_cpu = 0;
     reg                 read_enable_from_lsu = 1;
     wire                r_valid, r_rdwr;
     wire [1:0]          r_size, r_mid;
-    wire [IDX_BITS-1:0] r_idx;
+    wire [ROB_IDX_WIDTH-1:0] r_idx;
     wire [WDW-1:0]      r_data;
     wire [AXI_IDW-1:0]  awid, arid;
     reg  [AXI_IDW-1:0]  bid, rid;
@@ -66,7 +66,7 @@ module tb_latency;
         .cpu_request_master_id(master_id_from_cpu), .cpu_request_rob_index(idx_from_cpu),
         .cpu_request_addr(PC_from_cpu), .cpu_request_store_data(data_from_cpu),
         .cpu_request_is_atomic(1'b0), .cpu_request_atomic_is_amo(1'b0), .cpu_request_amo_op(4'd0),
-        .snoop_request_valid(1'b0), .snoop_request_ready(), .snoop_request_addr({ADDR_W{1'b0}}), .snoop_request_invalidate(1'b0),
+        .snoop_request_valid(1'b0), .snoop_request_ready(), .snoop_request_addr({ADDR_WIDTH{1'b0}}), .snoop_request_invalidate(1'b0),
         .snoop_response_valid(), .snoop_response_ready(1'b1), .snoop_response_addr(), .snoop_response_present(), .snoop_response_dirty(), .snoop_response_data(),
         .amo_lock_timeout_sticky(),
         .lsu_response_read_enable(read_enable_from_lsu),
@@ -159,34 +159,34 @@ module tb_latency;
     integer c0 = 0;
     integer i;
     always @(posedge clk) if (!rst && trace) begin
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_s0.book_entry_issue)
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s0.book_entry_issue)
             $display("    c0+%0d  G   issue BOOKED tracker entry (waited, or arrived behind another request)", cyc - c0);
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_s0.fresh_issue)
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s0.fresh_issue)
             $display("    c0+%0d  G   FRESH issue of an arriving request (tag + data read of all ways)", cyc - c0);
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_r.r_kill)
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_r.r_kill)
             $display("    c0+%0d  R   fresh issue cancelled (dependency or set written), ghost, entry back to READY", cyc - c0);
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.gnt_refill)
-            $display("    c0+%0d  S0  grant REFILL/SWAP token (MSHR entry %0d)", cyc - c0, dut.u_ports.u_dcache.g_bank[0].u_bank.tok_id);
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.s1_hit)
-            $display("    c0+%0d  S1  tag hit way %0d (%s)", cyc - c0, dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.hit_way,
-                     dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.s1_store ? "store: bytes written in S2" : "load");
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.s1_lsu && !dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.s1_hit)
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.refill_token_gnt)
+            $display("    c0+%0d  S0  grant REFILL/SWAP token (MSHR entry %0d)", cyc - c0, dut.u_ports.u_dcache.g_bank[0].u_bank.refill_token_mshr_id);
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.s1_hit)
+            $display("    c0+%0d  S1  tag hit way %0d (%s)", cyc - c0, dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.hit_way,
+                     dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.s1_store ? "store: bytes written in S2" : "load");
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.s1_lsu && !dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.s1_hit)
             $display("    c0+%0d  S1  tag miss", cyc - c0);
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.s1_refill)
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.s1_refill)
             $display("    c0+%0d  S1  refill: victim way %0d valid=%0d held=%0d", cyc - c0,
-                     dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.victim_way, dut.u_ports.u_dcache.g_bank[0].u_bank.u_s1.v_valid, dut.u_ports.u_dcache.g_bank[0].u_bank.r_held);
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.s3_load)
-            $display("    c0+%0d  S2  response built (%s)", cyc - c0, dut.u_ports.u_dcache.g_bank[0].u_bank.u_s2.s3_from_vc ? "victim cache" : "data array");
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.act_valid)
+                     dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.victim_way, dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s1.victim_valid, dut.u_ports.u_dcache.g_bank[0].u_bank.refill_held);
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.s2_rsp_valid)
+            $display("    c0+%0d  S2  response built (%s)", cyc - c0, dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s2.rsp_from_vc ? "victim cache" : "data array");
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.s2_action_valid)
             $display("    c0+%0d  S2  seat %0d -> action %0d (1=WMSHR 2=WANY 3=WVC 4=WNC 5=OWNED) id %0d%s", cyc - c0,
-                     dut.u_ports.u_dcache.g_bank[0].u_bank.s2_seat, dut.u_ports.u_dcache.g_bank[0].u_bank.act_code, dut.u_ports.u_dcache.g_bank[0].u_bank.act_id,
-                     dut.u_ports.u_dcache.g_bank[0].u_bank.m_swap ? ", swap started" : "");
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.s2_refill)
-            $display("    c0+%0d  S2  install: line + tag written, MSHR entry %0d freed", cyc - c0, dut.u_ports.u_dcache.g_bank[0].u_bank.s2_mid);
+                     dut.u_ports.u_dcache.g_bank[0].u_bank.s2_seat, dut.u_ports.u_dcache.g_bank[0].u_bank.s2_action_code, dut.u_ports.u_dcache.g_bank[0].u_bank.s2_action_wait_id,
+                     dut.u_ports.u_dcache.g_bank[0].u_bank.mshr_allocate_swap ? ", swap started" : "");
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.s2_refill_install)
+            $display("    c0+%0d  S2  install: line + tag written, MSHR entry %0d freed", cyc - c0, dut.u_ports.u_dcache.g_bank[0].u_bank.s2_mshr_id);
         if (dut.u_ports.u_dcache.g_bank[0].u_bank.lsu_response_valid)
             $display("    c0+%0d  S2  answer pushed to the merger (%s), seat %0d freed", cyc - c0,
-                     dut.u_ports.u_dcache.g_bank[0].u_bank.s3_load ? "pipeline" :
-                     (dut.u_ports.u_dcache.g_bank[0].u_bank.u_s3.m_take ? "MSHR" : "NC"), dut.u_ports.u_dcache.g_bank[0].u_bank.done_seat);
+                     dut.u_ports.u_dcache.g_bank[0].u_bank.s2_rsp_valid ? "pipeline" :
+                     (dut.u_ports.u_dcache.g_bank[0].u_bank.u_bank_s3.mshr_rsp_take ? "MSHR" : "NC"), dut.u_ports.u_dcache.g_bank[0].u_bank.done_seat);
         if (arvalid)
             $display("    c0+%0d  AXI AR handshake id %0h", cyc - c0, arid);
         if (rvalid)
@@ -200,10 +200,10 @@ module tb_latency;
         if (r_valid && read_enable_from_lsu)
             $display("    c0+%0d  OUT response idx %0d (%s)", cyc - c0, r_idx, r_rdwr ? "store ack" : "load data");
     end
-    integer t_issue [0:(1<<IDX_BITS)-1];
-    integer t_resp  [0:(1<<IDX_BITS)-1];
-    reg [WDW-1:0] d_resp [0:(1<<IDX_BITS)-1];
-    reg     pend    [0:(1<<IDX_BITS)-1];
+    integer t_issue [0:(1<<ROB_IDX_WIDTH)-1];
+    integer t_resp  [0:(1<<ROB_IDX_WIDTH)-1];
+    reg [WDW-1:0] d_resp [0:(1<<ROB_IDX_WIDTH)-1];
+    reg     pend    [0:(1<<ROB_IDX_WIDTH)-1];
     integer errors = 0;
     integer next_idx = 0;
     always @(posedge clk) begin
@@ -217,21 +217,21 @@ module tb_latency;
             d_resp[r_idx] <= r_data;
         end
     end
-    function [ADDR_W-1:0] mk;
+    function [ADDR_WIDTH-1:0] mk;
         input integer tag, set, bank, off;
         begin
-            mk = ({{(ADDR_W-32){1'b0}}, tag[31:0]} << TAG_LSB) | (set << (OFF_W + BANK_W)) |
+            mk = ({{(ADDR_WIDTH-32){1'b0}}, tag[31:0]} << TAG_LSB) | (set << (OFF_W + BANK_WIDTH)) |
                  (bank << OFF_W) | off;
         end
     endfunction
     task issue;
         input        wr;
         input        cach;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         output integer id;
         begin
             id = next_idx;
-            next_idx = (next_idx + 1) % (1 << IDX_BITS);
+            next_idx = (next_idx + 1) % (1 << ROB_IDX_WIDTH);
             valid_cpu    = 1'b1;
             rd_wr_cpu    = wr;
             cacheable    = cach;
@@ -287,23 +287,23 @@ module tb_latency;
         end
     endtask
     task vc_valid_line;
-        output [ADDR_W-1:0] a;
+        output [ADDR_WIDTH-1:0] a;
         output integer      found;
         integer s;
         begin
             found = 0;
             a = 0;
             for (s = 0; s < VCS; s = s + 1)
-                if (!found && dut.u_ports.u_dcache.g_bank[0].u_bank.u_vc.st[s] == 3'd1) begin
-                    a = {dut.u_ports.u_dcache.g_bank[0].u_bank.u_vc.la[s], {OFF_W{1'b0}}};
+                if (!found && dut.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.slot_state[s] == 3'd1) begin
+                    a = {dut.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.slot_line_addr[s], {OFF_W{1'b0}}};
                     found = 1;
                 end
         end
     endtask
     integer id0, id1, id2, id3, id4, id5, id6, id7, n, f;
-    reg [ADDR_W-1:0] va;
+    reg [ADDR_WIDTH-1:0] va;
     initial begin
-        for (k = 0; k < (1 << IDX_BITS); k = k + 1) pend[k] = 1'b0;
+        for (k = 0; k < (1 << ROB_IDX_WIDTH); k = k + 1) pend[k] = 1'b0;
         repeat (4) @(negedge clk);
         rst = 1'b0;
         repeat (4) @(negedge clk);

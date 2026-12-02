@@ -3,14 +3,14 @@
 `default_nettype none
 module l2_pkt_axi_bridge #(
    parameter US_W       = 1,
-   parameter ADDR_W     = 56,
+   parameter ADDR_WIDTH     = 56,
    parameter RW_W       = 1,
    parameter MID_W      = 2,
    parameter TID_W      = 6,
    parameter NC_W       = 1,
    parameter DATA_W     = 512,
-   parameter AXI_ADDR_W = 64,
-   parameter AXI_DATA_W = 128,
+   parameter AXI_ADDR_WIDTH = 64,
+   parameter AXI_DATA_WIDTH = 128,
    parameter ID_HAS_MID = 1,
    parameter AXI_ID_W   = 8,
    parameter N_OUT      = 8
@@ -18,7 +18,7 @@ module l2_pkt_axi_bridge #(
    input  wire                      clk,
    input  wire                      rst,
    input  wire                      req_valid,
-   input  wire [US_W+ADDR_W+RW_W+MID_W+TID_W+NC_W+DATA_W/8+DATA_W-1:0] req_pkt,
+   input  wire [US_W+ADDR_WIDTH+RW_W+MID_W+TID_W+NC_W+DATA_W/8+DATA_W-1:0] req_pkt,
    input  wire                      resp_ready,
    input  wire                      m_axi_awready,
    input  wire                      m_axi_wready,
@@ -27,30 +27,30 @@ module l2_pkt_axi_bridge #(
    input  wire                      m_axi_bvalid,
    input  wire                      m_axi_arready,
    input  wire [AXI_ID_W-1:0]       m_axi_rid,
-   input  wire [AXI_DATA_W-1:0]     m_axi_rdata,
+   input  wire [AXI_DATA_WIDTH-1:0]     m_axi_rdata,
    input  wire [1:0]                m_axi_rresp,
    input  wire                      m_axi_rlast,
    input  wire                      m_axi_rvalid,
    input  wire                      m_axi_ruser,
    output wire                      req_ready,
    output wire                      resp_valid,
-   output wire [US_W+ADDR_W+RW_W+MID_W+TID_W+NC_W+DATA_W/8+DATA_W-1:0] resp_pkt,
+   output wire [US_W+ADDR_WIDTH+RW_W+MID_W+TID_W+NC_W+DATA_W/8+DATA_W-1:0] resp_pkt,
    output wire                      resp_err,
    output wire [AXI_ID_W-1:0]       m_axi_awid,
-   output wire [AXI_ADDR_W-1:0]     m_axi_awaddr,
+   output wire [AXI_ADDR_WIDTH-1:0]     m_axi_awaddr,
    output wire [7:0]                m_axi_awlen,
    output wire [2:0]                m_axi_awsize,
    output wire [1:0]                m_axi_awburst,
    output wire [3:0]                m_axi_awcache,
    output wire [2:0]                m_axi_awprot,
    output wire                      m_axi_awvalid,
-   output wire [AXI_DATA_W-1:0]     m_axi_wdata,
-   output wire [AXI_DATA_W/8-1:0]   m_axi_wstrb,
+   output wire [AXI_DATA_WIDTH-1:0]     m_axi_wdata,
+   output wire [AXI_DATA_WIDTH/8-1:0]   m_axi_wstrb,
    output wire                      m_axi_wlast,
    output wire                      m_axi_wvalid,
    output wire                      m_axi_bready,
    output wire [AXI_ID_W-1:0]       m_axi_arid,
-   output wire [AXI_ADDR_W-1:0]     m_axi_araddr,
+   output wire [AXI_ADDR_WIDTH-1:0]     m_axi_araddr,
    output wire [7:0]                m_axi_arlen,
    output wire [2:0]                m_axi_arsize,
    output wire [1:0]                m_axi_arburst,
@@ -60,10 +60,10 @@ module l2_pkt_axi_bridge #(
    output wire                      m_axi_arvalid,
    output wire                      m_axi_rready,
    output wire [N_OUT-1:0]          rd_pend_valid,
-   output wire [N_OUT*AXI_ADDR_W-1:0] rd_pend_addr
+   output wire [N_OUT*AXI_ADDR_WIDTH-1:0] rd_pend_addr
 );
    localparam MASK_W   = DATA_W / 8;
-   localparam PKT_W    = US_W + ADDR_W + RW_W + MID_W + TID_W + NC_W + MASK_W +
+   localparam PKT_W    = US_W + ADDR_WIDTH + RW_W + MID_W + TID_W + NC_W + MASK_W +
                          DATA_W;
    localparam MASK_LO  = DATA_W;
    localparam NC_LO    = MASK_LO + MASK_W;
@@ -71,35 +71,35 @@ module l2_pkt_axi_bridge #(
    localparam MID_LO   = TID_LO + TID_W;
    localparam RW_LO    = MID_LO + MID_W;
    localparam ADDR_LO  = RW_LO + RW_W;
-   localparam US_LO    = ADDR_LO + ADDR_W;
+   localparam US_LO    = ADDR_LO + ADDR_WIDTH;
    localparam PID_W    = MID_W + TID_W;
    localparam AID_W    = (ID_HAS_MID != 0) ? PID_W : TID_W;
    localparam LINE_OFF = $clog2(DATA_W / 8);
-   localparam APAD_W   = AXI_ADDR_W - ADDR_W;
+   localparam APAD_W   = AXI_ADDR_WIDTH - ADDR_WIDTH;
    localparam IPAD_W   = AXI_ID_W - AID_W;
-   localparam AXI_STRB_W = AXI_DATA_W / 8;
-   localparam AXI_OFF_W  = $clog2(AXI_STRB_W);
-   localparam BEATS      = DATA_W / AXI_DATA_W;
-   localparam BEAT_W     = $clog2(BEATS);
+   localparam AXI_STROBE_WIDTH = AXI_DATA_WIDTH / 8;
+   localparam AXI_BYTE_OFFSET_WIDTH  = $clog2(AXI_STROBE_WIDTH);
+   localparam BEATS      = DATA_W / AXI_DATA_WIDTH;
+   localparam BEAT_IDX_WIDTH     = $clog2(BEATS);
    localparam LEN_W      = 8;
-   localparam [LEN_W-1:0] AXI_LEN = BEATS - 1;
-   localparam [2:0] AXI_SIZE = $clog2(AXI_STRB_W);
+   localparam [LEN_W-1:0] AXI_BURST_LEN = BEATS - 1;
+   localparam [2:0] AXI_BURST_SIZE = $clog2(AXI_STROBE_WIDTH);
    localparam SLOT_W     = $clog2(N_OUT);
    localparam [1:0] AXI_BURST_INCR = 2'b01;
    localparam [3:0] AXI_CACHE_WB   = 4'b1111;
-   localparam [3:0] AXI_CACHE_DEV  = 4'b0000;
-   localparam [2:0] AXI_PROT_DATA  = 3'b000;
+   localparam [3:0] AXI_CACHE_DEVICE  = 4'b0000;
+   localparam [2:0] AXI_PROTECTION_DATA  = 3'b000;
    localparam       RW_WRITE       = 1'b1;
-   wire [ADDR_W-1:0]      rq_addr;
+   wire [ADDR_WIDTH-1:0]      rq_addr;
    wire                   rq_rw;
    wire [PID_W-1:0]       rq_pid;
    wire                   rq_nc;
    wire                   rq_us;
    wire [MASK_W-1:0]      rq_mask;
    wire [DATA_W-1:0]      rq_data;
-   wire [BEAT_W-1:0]      rq_beat;
+   wire [BEAT_IDX_WIDTH-1:0]      rq_beat;
    reg  [2:0]             rq_nc_size;
-   wire [AXI_ADDR_W-1:0]  rq_axi_addr;
+   wire [AXI_ADDR_WIDTH-1:0]  rq_axi_addr;
    wire [LEN_W-1:0]       rq_len;
    wire [2:0]             rq_size;
    wire [3:0]             rq_cache;
@@ -123,14 +123,14 @@ module l2_pkt_axi_bridge #(
    reg  [N_OUT-1:0]       slot_shared;
    reg  [N_OUT-1:0]       slot_rstart;
    reg  [PID_W-1:0]       slot_pid  [0:N_OUT-1];
-   reg  [ADDR_W-1:0]      slot_addr [0:N_OUT-1];
+   reg  [ADDR_WIDTH-1:0]      slot_addr [0:N_OUT-1];
    reg  [MASK_W-1:0]      slot_mask [0:N_OUT-1];
-   reg  [BEAT_W-1:0]      slot_beat [0:N_OUT-1];
+   reg  [BEAT_IDX_WIDTH-1:0]      slot_beat [0:N_OUT-1];
    reg  [DATA_W-1:0]      slot_data [0:N_OUT-1];
    reg  [SLOT_W-1:0]      rr_ptr;
    reg                    ar_busy;
    reg  [AID_W-1:0]       ar_aid;
-   reg  [AXI_ADDR_W-1:0]  ar_addr;
+   reg  [AXI_ADDR_WIDTH-1:0]  ar_addr;
    reg  [LEN_W-1:0]       ar_len;
    reg  [2:0]             ar_size;
    reg  [3:0]             ar_cache;
@@ -138,11 +138,11 @@ module l2_pkt_axi_bridge #(
    reg                    w_busy;
    reg                    aw_done;
    reg                    w_done;
-   reg  [BEAT_W-1:0]      w_beat;
-   reg  [BEAT_W-1:0]      w_end;
+   reg  [BEAT_IDX_WIDTH-1:0]      w_beat;
+   reg  [BEAT_IDX_WIDTH-1:0]      w_end;
    reg  [SLOT_W-1:0]      w_slot;
    reg  [AID_W-1:0]       aw_aid;
-   reg  [AXI_ADDR_W-1:0]  aw_addr;
+   reg  [AXI_ADDR_WIDTH-1:0]  aw_addr;
    reg  [LEN_W-1:0]       aw_len;
    reg  [2:0]             aw_size;
    reg  [3:0]             aw_cache;
@@ -155,14 +155,14 @@ module l2_pkt_axi_bridge #(
    wire                   r_err;
    wire                   b_err;
    wire [DATA_W-1:0]      resp_data;
-   assign rq_addr     = req_pkt[ADDR_LO +: ADDR_W];
+   assign rq_addr     = req_pkt[ADDR_LO +: ADDR_WIDTH];
    assign rq_rw       = req_pkt[RW_LO];
    assign rq_pid      = req_pkt[TID_LO +: PID_W];
    assign rq_nc       = req_pkt[NC_LO];
    assign rq_us       = req_pkt[US_LO];
    assign rq_mask     = req_pkt[MASK_LO +: MASK_W];
    assign rq_data     = req_pkt[0 +: DATA_W];
-   assign rq_beat     = rq_addr[AXI_OFF_W +: BEAT_W];
+   assign rq_beat     = rq_addr[AXI_BYTE_OFFSET_WIDTH +: BEAT_IDX_WIDTH];
    always @* begin : nc_size_proc
       n = 0;
       for (km = 0; km < MASK_W; km = km + 1) begin
@@ -177,11 +177,11 @@ module l2_pkt_axi_bridge #(
       endcase
    end
    assign rq_axi_addr = rq_nc ? {{APAD_W{1'b0}}, rq_addr} :
-                        {{APAD_W{1'b0}}, rq_addr[ADDR_W-1:LINE_OFF],
+                        {{APAD_W{1'b0}}, rq_addr[ADDR_WIDTH-1:LINE_OFF],
                          {LINE_OFF{1'b0}}};
-   assign rq_len      = rq_nc ? {LEN_W{1'b0}} : AXI_LEN;
-   assign rq_size     = rq_nc ? rq_nc_size : AXI_SIZE;
-   assign rq_cache    = rq_nc ? AXI_CACHE_DEV : AXI_CACHE_WB;
+   assign rq_len      = rq_nc ? {LEN_W{1'b0}} : AXI_BURST_LEN;
+   assign rq_size     = rq_nc ? rq_nc_size : AXI_BURST_SIZE;
+   assign rq_cache    = rq_nc ? AXI_CACHE_DEVICE : AXI_CACHE_WB;
    always @* begin : free_proc
       free_idx = {SLOT_W{1'b0}};
       has_free = 1'b0;
@@ -270,11 +270,11 @@ module l2_pkt_axi_bridge #(
          slot_pid[free_idx]  <= rq_pid;
          slot_addr[free_idx] <= rq_addr;
          slot_mask[free_idx] <= rq_mask;
-         slot_beat[free_idx] <= rq_nc ? rq_beat : {BEAT_W{1'b0}};
+         slot_beat[free_idx] <= rq_nc ? rq_beat : {BEAT_IDX_WIDTH{1'b0}};
          slot_data[free_idx] <= rq_data;
       end
       if (r_fire) begin
-         slot_data[r_slot][slot_beat[r_slot] * AXI_DATA_W +: AXI_DATA_W]
+         slot_data[r_slot][slot_beat[r_slot] * AXI_DATA_WIDTH +: AXI_DATA_WIDTH]
             <= m_axi_rdata;
          slot_beat[r_slot] <= slot_beat[r_slot] + 1'b1;
       end
@@ -303,12 +303,12 @@ module l2_pkt_axi_bridge #(
          w_busy  <= 1'b0;
          aw_done <= 1'b0;
          w_done  <= 1'b0;
-         w_beat  <= {BEAT_W{1'b0}};
+         w_beat  <= {BEAT_IDX_WIDTH{1'b0}};
       end else if (req_fire && (rq_rw == RW_WRITE)) begin
          w_busy  <= 1'b1;
          aw_done <= 1'b0;
          w_done  <= 1'b0;
-         w_beat  <= rq_nc ? rq_beat : {BEAT_W{1'b0}};
+         w_beat  <= rq_nc ? rq_beat : {BEAT_IDX_WIDTH{1'b0}};
       end else if (w_busy) begin
          if (aw_fire) begin
             aw_done <= 1'b1;
@@ -328,7 +328,7 @@ module l2_pkt_axi_bridge #(
    always @(posedge clk) begin : w_data_proc
       if (req_fire && (rq_rw == RW_WRITE)) begin
          w_slot   <= free_idx;
-         w_end    <= rq_nc ? rq_beat : AXI_LEN[BEAT_W-1:0];
+         w_end    <= rq_nc ? rq_beat : AXI_BURST_LEN[BEAT_IDX_WIDTH-1:0];
          aw_aid   <= rq_pid[AID_W-1:0];
          aw_addr  <= rq_axi_addr;
          aw_len   <= rq_len;
@@ -351,7 +351,7 @@ module l2_pkt_axi_bridge #(
    assign m_axi_arsize  = ar_size;
    assign m_axi_arburst = AXI_BURST_INCR;
    assign m_axi_arcache = ar_cache;
-   assign m_axi_arprot  = AXI_PROT_DATA;
+   assign m_axi_arprot  = AXI_PROTECTION_DATA;
    assign m_axi_aruser  = ar_user;
    assign m_axi_rready  = 1'b1;
    assign m_axi_awvalid = w_busy & ~aw_done;
@@ -361,19 +361,19 @@ module l2_pkt_axi_bridge #(
    assign m_axi_awsize  = aw_size;
    assign m_axi_awburst = AXI_BURST_INCR;
    assign m_axi_awcache = aw_cache;
-   assign m_axi_awprot  = AXI_PROT_DATA;
+   assign m_axi_awprot  = AXI_PROTECTION_DATA;
    assign m_axi_wvalid  = w_busy & ~w_done;
-   assign m_axi_wdata   = slot_data[w_slot][w_beat * AXI_DATA_W +:
-                                            AXI_DATA_W];
-   assign m_axi_wstrb   = slot_mask[w_slot][w_beat * AXI_STRB_W +:
-                                            AXI_STRB_W];
+   assign m_axi_wdata   = slot_data[w_slot][w_beat * AXI_DATA_WIDTH +:
+                                            AXI_DATA_WIDTH];
+   assign m_axi_wstrb   = slot_mask[w_slot][w_beat * AXI_STROBE_WIDTH +:
+                                            AXI_STROBE_WIDTH];
    assign m_axi_wlast   = w_last;
    assign m_axi_bready  = 1'b1;
    genvar gp;
    generate
       for (gp = 0; gp < N_OUT; gp = gp + 1) begin : g_rd_pend
          assign rd_pend_valid[gp] = slot_vld[gp] & ~slot_rw[gp] & ~slot_nc[gp] & (slot_rstart[gp] | slot_done[gp]);
-         assign rd_pend_addr[gp*AXI_ADDR_W +: AXI_ADDR_W] = {{APAD_W{1'b0}}, slot_addr[gp][ADDR_W-1:LINE_OFF], {LINE_OFF{1'b0}}};
+         assign rd_pend_addr[gp*AXI_ADDR_WIDTH +: AXI_ADDR_WIDTH] = {{APAD_W{1'b0}}, slot_addr[gp][ADDR_WIDTH-1:LINE_OFF], {LINE_OFF{1'b0}}};
       end
    endgenerate
 `ifdef L1D_DEBUG

@@ -1,14 +1,14 @@
     localparam PORTS    = `L1D_LSU_PORTS;
-    localparam ADDR_W   = `L1D_ADDR_W;
+    localparam ADDR_WIDTH   = `L1D_ADDR_W;
     localparam WDW      = `L1D_WRITE_DATA_WIDTH;
-    localparam IDX_BITS = `L1D_IDX_BITS;
+    localparam ROB_IDX_WIDTH = `L1D_IDX_BITS;
     localparam NB       = `L1D_NUM_BANKS;
     localparam LINE     = `L1D_LINE_BYTES;
     localparam AXI_DW   = `L1D_AXI_DATA_W;
     localparam AXI_AW   = `L1D_AXI_ADDR_W;
     localparam AXI_IDW  = 6;
     localparam MEM_BITS = 20;
-    localparam NIDX     = (1 << IDX_BITS);
+    localparam NIDX     = (1 << ROB_IDX_WIDTH);
     localparam NOUT     = PORTS * NIDX;
     localparam SET_STRIDE = NB * LINE;
     localparam TAG_STRIDE = NB * SETS * LINE;
@@ -29,15 +29,15 @@
     wire                        flush_complete, clean_complete, mem_err, amo_err;
     reg  [PORTS-1:0]            req_valid = 0, req_cacheable = 0, req_is_write = 0, req_atomic = 0, req_is_amo = 0;
     reg  [PORTS*2-1:0]          req_size = 0;
-    reg  [PORTS*IDX_BITS-1:0]   req_idx = 0;
-    reg  [PORTS*ADDR_W-1:0]     req_addr = 0;
+    reg  [PORTS*ROB_IDX_WIDTH-1:0]   req_idx = 0;
+    reg  [PORTS*ADDR_WIDTH-1:0]     req_addr = 0;
     reg  [PORTS*WDW-1:0]        req_data = 0;
     reg  [PORTS*4-1:0]          req_amo_op = 0;
     reg  [PORTS-1:0]            read_enable = {PORTS{1'b1}};
     wire [PORTS-1:0]            port_stop;
     wire [PORTS-1:0]            rsp_valid, rsp_is_write_ack;
     wire [PORTS*2-1:0]          rsp_size, rsp_mid;
-    wire [PORTS*IDX_BITS-1:0]   rsp_idx;
+    wire [PORTS*ROB_IDX_WIDTH-1:0]   rsp_idx;
     wire [PORTS*WDW-1:0]        rsp_data;
 `ifdef TBP_VPU
     localparam HAS_VPU_TB = 1;
@@ -51,19 +51,19 @@
 `endif
     localparam VPU_PORT = PORTS - 1;
     reg                         vreq_valid = 0, vreq_is_write = 0;
-    reg  [IDX_BITS-1:0]         vreq_idx = 0;
-    reg  [ADDR_W-1:0]           vreq_addr = 0;
+    reg  [ROB_IDX_WIDTH-1:0]         vreq_idx = 0;
+    reg  [ADDR_WIDTH-1:0]           vreq_addr = 0;
     reg  [LINE*8-1:0]           vreq_data = 0;
     reg                         vread_enable = 1'b1;
     wire                        vpu_stop, vrsp_valid, vrsp_is_write_ack;
     wire [1:0]                  vrsp_mid;
-    wire [IDX_BITS-1:0]         vrsp_idx;
+    wire [ROB_IDX_WIDTH-1:0]         vrsp_idx;
     wire [LINE*8-1:0]           vrsp_data;
     reg  [1:0]                  mem_sh_mode = 2'd0;
     wire                snp_valid, snp_ready, snp_inv;
-    wire [ADDR_W-1:0]   snp_addr;
+    wire [ADDR_WIDTH-1:0]   snp_addr;
     wire                snpr_valid, snpr_ready, snpr_present, snpr_dirty;
-    wire [ADDR_W-1:0]   snpr_addr;
+    wire [ADDR_WIDTH-1:0]   snpr_addr;
     wire [LINE*8-1:0]   snpr_data;
     wire [AXI_IDW-1:0]  awid, arid, bid, rid;
     wire [AXI_AW-1:0]   awaddr, araddr;
@@ -76,7 +76,7 @@
     wire [AXI_DW-1:0]   wdata, rdata;
     wire [AXI_DW/8-1:0] wstrb;
     wire [15:0]             pend_v;
-    wire [16*ADDR_W-1:0]    pend_a;
+    wire [16*ADDR_WIDTH-1:0]    pend_a;
     l1d_top_axi_ports #(
         .SETS(SETS), .WAYS(WAYS), .LSU_BUF_DEPTH(LSU_BUF), .MSHR_ENTRIES(MSHR),
         .MSHR_NC_ENTRIES(NCE), .VC_SLOTS(VCS), .RESP_FIFO_DEPTH(RFIFO), .AXI_ID_W(AXI_IDW), .HAS_VPU(HAS_VPU_TB)
@@ -114,17 +114,17 @@
     );
 `ifdef TBP_SNOOP
     wire [OPEN_N-1:0]        hold_v;
-    wire [OPEN_N*ADDR_W-1:0] hold_a;
+    wire [OPEN_N*ADDR_WIDTH-1:0] hold_a;
     wire                     r_busy, bd_valid, rdone_valid, rdone_unique;
-    wire [ADDR_W-1:0]        r_line, bd_addr, rdone_line;
+    wire [ADDR_WIDTH-1:0]        r_line, bd_addr, rdone_line;
     wire [LINE*8-1:0]        bd_data;
     reg                      snp_en = 1'b0;
     reg                      focus_v = 1'b0;
-    reg  [ADDR_W-1:0]        focus_a = 0;
+    reg  [ADDR_WIDTH-1:0]        focus_a = 0;
     wire                     ans_valid, ans_inv, ans_present, ans_dirty, sg_idle;
-    wire [ADDR_W-1:0]        ans_line;
+    wire [ADDR_WIDTH-1:0]        ans_line;
     wire [31:0]              sg_err;
-    snoop_gen #(.PEND_N(16), .ADDR_W(ADDR_W), .LINE(LINE), .NB(NB), .TAG_STRIDE(TAG_STRIDE), .SET_STRIDE(SET_STRIDE),
+    snoop_gen #(.PEND_N(16), .ADDR_W(ADDR_WIDTH), .LINE(LINE), .NB(NB), .TAG_STRIDE(TAG_STRIDE), .SET_STRIDE(SET_STRIDE),
                 .NT(NT), .NS(NS), .OPEN_N(OPEN_N), .COOL(2), .SEED(SEED0 + 13),
                 .SNP_PCT(SNP_PCT), .INV_PCT(50), .READY_PCT(80)) u_snp (
         .clk(clk), .rst(rst), .enable(snp_en), .focus_v(focus_v), .focus_a(focus_a),
@@ -139,18 +139,41 @@
         .ans_present(ans_present), .ans_dirty(ans_dirty),
         .idle(sg_idle), .err_cnt(sg_err)
     );
+`elsif TBP_SNOOP_DIRECT
+    reg                      direct_snoop_valid = 1'b0;
+    reg  [ADDR_WIDTH-1:0]        direct_snoop_addr  = {ADDR_WIDTH{1'b0}};
+    reg                      direct_snoop_inv   = 1'b0;
+    reg                      direct_answer_ready = 1'b1;
+    reg                      direct_hold_valid  = 1'b0;
+    reg  [ADDR_WIDTH-1:0]        direct_hold_line   = {ADDR_WIDTH{1'b0}};
+    wire [OPEN_N-1:0]        hold_v;
+    wire [OPEN_N*ADDR_WIDTH-1:0] hold_a;
+    wire                     bd_valid;
+    wire [ADDR_WIDTH-1:0]        bd_addr;
+    wire [LINE*8-1:0]        bd_data;
+    wire                     r_busy, rdone_valid, rdone_unique;
+    wire [ADDR_WIDTH-1:0]        r_line, rdone_line;
+    assign snp_valid  = direct_snoop_valid;
+    assign snp_addr   = direct_snoop_addr;
+    assign snp_inv    = direct_snoop_inv;
+    assign snpr_ready = direct_answer_ready;
+    assign hold_v     = {{(OPEN_N-1){1'b0}}, direct_hold_valid};
+    assign hold_a     = {{((OPEN_N-1)*ADDR_WIDTH){1'b0}}, direct_hold_line};
+    assign bd_valid   = snpr_valid && snpr_ready && snpr_dirty;
+    assign bd_addr    = line_of(snpr_addr);
+    assign bd_data    = snpr_data;
 `else
     assign snp_valid    = 1'b0;
-    assign snp_addr     = {ADDR_W{1'b0}};
+    assign snp_addr     = {ADDR_WIDTH{1'b0}};
     assign snp_inv      = 1'b0;
     assign snpr_ready   = 1'b1;
     wire [OPEN_N-1:0]        hold_v = {OPEN_N{1'b0}};
-    wire [OPEN_N*ADDR_W-1:0] hold_a = {(OPEN_N*ADDR_W){1'b0}};
+    wire [OPEN_N*ADDR_WIDTH-1:0] hold_a = {(OPEN_N*ADDR_WIDTH){1'b0}};
     wire                     bd_valid = 1'b0;
-    wire [ADDR_W-1:0]        bd_addr  = {ADDR_W{1'b0}};
+    wire [ADDR_WIDTH-1:0]        bd_addr  = {ADDR_WIDTH{1'b0}};
     wire [LINE*8-1:0]        bd_data  = {(LINE*8){1'b0}};
     wire                     r_busy, rdone_valid, rdone_unique;
-    wire [ADDR_W-1:0]        r_line, rdone_line;
+    wire [ADDR_WIDTH-1:0]        r_line, rdone_line;
 `endif
     axi_mem_model #(.ID_W(AXI_IDW), .ADDR_W(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
                     .LAT(8), .READY_PCT(70), .SEED(SEED0 + 7), .SHARED_PCT(MEM_SHARED_PCT),
@@ -172,7 +195,7 @@
     reg [1:0]        out_size [0:NOUT-1];
     reg [WDW-1:0]    out_exp  [0:NOUT-1];
     reg              out_chk  [0:NOUT-1];
-    reg [ADDR_W-1:0] out_addr [0:NOUT-1];
+    reg [ADDR_WIDTH-1:0] out_addr [0:NOUT-1];
     integer          out_t    [0:NOUT-1];
     integer          got_t    [0:NOUT-1];
     reg [WDW-1:0]    got_d    [0:NOUT-1];
@@ -180,7 +203,7 @@
     reg              vout_v   [0:NIDX-1];
     reg              vout_wr  [0:NIDX-1];
     reg [LINE*8-1:0] vout_exp [0:NIDX-1];
-    reg [ADDR_W-1:0] vout_addr[0:NIDX-1];
+    reg [ADDR_WIDTH-1:0] vout_addr[0:NIDX-1];
     integer          vout_t   [0:NIDX-1];
     integer          vgot_t   [0:NIDX-1];
     integer          vn_out;
@@ -195,7 +218,7 @@
     integer n_slow = 0;
     integer          cl_cyc;
     integer          cl_n;
-    reg [ADDR_W-1:0] cl_line [0:PORTS-1];
+    reg [ADDR_WIDTH-1:0] cl_line [0:PORTS-1];
     reg              cl_wr   [0:PORTS-1];
     function [7:0] pattern;
         input integer a;
@@ -203,20 +226,20 @@
             pattern = (a * 37) ^ (a >> 7) ^ 8'h5A;
         end
     endfunction
-    function [ADDR_W-1:0] line_addr;
+    function [ADDR_WIDTH-1:0] line_addr;
         input integer t, s, b;
         begin
             line_addr = t * TAG_STRIDE + s * SET_STRIDE + b * LINE;
         end
     endfunction
-    function [ADDR_W-1:0] line_of;
-        input [ADDR_W-1:0] a;
+    function [ADDR_WIDTH-1:0] line_of;
+        input [ADDR_WIDTH-1:0] a;
         begin
-            line_of = {a[ADDR_W-1:6], 6'd0};
+            line_of = {a[ADDR_WIDTH-1:6], 6'd0};
         end
     endfunction
     function [WDW-1:0] ref_read;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [1:0]        size;
         integer k;
         begin
@@ -226,7 +249,7 @@
         end
     endfunction
     task ref_write;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [1:0]        size;
         input [WDW-1:0]    wd;
         integer k;
@@ -266,7 +289,7 @@
         end
     endfunction
     function rule_r3_clash;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input              wr;
         integer q;
         begin
@@ -316,7 +339,7 @@
     endtask
     task send_vpu;
         input              is_write;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [LINE*8-1:0] wd;
         output integer     entry;
         integer f, k;
@@ -378,7 +401,7 @@
         input [2:0]        kind;
         input              nc;
         input [1:0]        size;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [WDW-1:0]    wd;
         input [3:0]        op;
         output integer     entry;
@@ -421,8 +444,8 @@
             req_is_amo[pt]                    = (kind == K_AMO);
             req_amo_op[pt*4 +: 4]             = (kind == K_AMO) ? op : 4'd0;
             req_size[pt*2 +: 2]               = size;
-            req_idx[pt*IDX_BITS +: IDX_BITS]  = f;
-            req_addr[pt*ADDR_W +: ADDR_W]     = a;
+            req_idx[pt*ROB_IDX_WIDTH +: ROB_IDX_WIDTH]  = f;
+            req_addr[pt*ADDR_WIDTH +: ADDR_WIDTH]     = a;
             req_data[pt*WDW +: WDW]           = wd;
             out_v[entry]    = 1'b1;
             out_kind[entry] = kind;
@@ -491,41 +514,41 @@
                     $display("ERROR %0t: port %0d response valid is X", $time, chk_port);
                 end
                 if (rsp_valid[chk_port] === 1'b1 && read_enable[chk_port]) begin
-                    chk_entry = chk_port * NIDX + rsp_idx[chk_port*IDX_BITS +: IDX_BITS];
+                    chk_entry = chk_port * NIDX + rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH];
                     answered = answered + 1;
                     if (!out_v[chk_entry]) begin
                         errors = errors + 1;
                         $display("ERROR %0t: port %0d answer for idx %0d which is not outstanding (duplicate, lost or wrong port)",
-                                 $time, chk_port, rsp_idx[chk_port*IDX_BITS +: IDX_BITS]);
+                                 $time, chk_port, rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH]);
                     end else begin
                         if (rsp_is_write_ack[chk_port] !== ((out_kind[chk_entry] == K_ST) || (out_kind[chk_entry] == K_SC)) ||
                             rsp_size[chk_port*2 +: 2] !== out_size[chk_entry] || rsp_mid[chk_port*2 +: 2] !== 2'd0) begin
                             errors = errors + 1;
                             $display("ERROR %0t: port %0d idx %0d wrong write_ack / size / master id", $time, chk_port,
-                                     rsp_idx[chk_port*IDX_BITS +: IDX_BITS]);
+                                     rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH]);
                         end
                         if ((out_kind[chk_entry] == K_LD || out_kind[chk_entry] == K_LR || out_kind[chk_entry] == K_AMO) &&
                             out_chk[chk_entry] && rsp_data[chk_port*WDW +: WDW] !== out_exp[chk_entry]) begin
                             errors = errors + 1;
                             $display("ERROR %0t: port %0d idx %0d kind %0d @%h size %0d: got %h expected %h", $time, chk_port,
-                                     rsp_idx[chk_port*IDX_BITS +: IDX_BITS], out_kind[chk_entry], out_addr[chk_entry],
+                                     rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH], out_kind[chk_entry], out_addr[chk_entry],
                                      out_size[chk_entry], rsp_data[chk_port*WDW +: WDW], out_exp[chk_entry]);
                         end
                         if (out_kind[chk_entry] == K_SC && rsp_data[chk_port*WDW +: WDW] > 64'd1) begin
                             errors = errors + 1;
                             $display("ERROR %0t: port %0d idx %0d SC answered %h (must be 0 or 1)", $time, chk_port,
-                                     rsp_idx[chk_port*IDX_BITS +: IDX_BITS], rsp_data[chk_port*WDW +: WDW]);
+                                     rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH], rsp_data[chk_port*WDW +: WDW]);
                         end
                         chk_lat = cyc - out_t[chk_entry];
                         if (chk_lat < 4) begin
                             errors = errors + 1;
                             $display("ERROR %0t: port %0d idx %0d answered after %0d cycles (an answer cannot come before 4)",
-                                     $time, chk_port, rsp_idx[chk_port*IDX_BITS +: IDX_BITS], chk_lat);
+                                     $time, chk_port, rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH], chk_lat);
                         end
                         if (chk_lat > 400 && n_slow < 20) begin
                             n_slow = n_slow + 1;
                             $display("SLOW %0t: port %0d idx %0d kind %0d @%h took %0d cycles (sent at cycle %0d)", $time, chk_port,
-                                     rsp_idx[chk_port*IDX_BITS +: IDX_BITS], out_kind[chk_entry], out_addr[chk_entry], chk_lat, out_t[chk_entry]);
+                                     rsp_idx[chk_port*ROB_IDX_WIDTH +: ROB_IDX_WIDTH], out_kind[chk_entry], out_addr[chk_entry], chk_lat, out_t[chk_entry]);
                         end
                         if (chk_lat > lat_max_port[chk_port]) lat_max_port[chk_port] = chk_lat;
                         lat_sum_port[chk_port] = lat_sum_port[chk_port] + chk_lat;

@@ -20,9 +20,9 @@ module tb_ports_stall;
     integer base_cnt [0:PORTS-1];
     integer sent_win [0:PORTS-1];
     integer cnt_min, cnt_max;
-    reg [ADDR_W-1:0] a;
+    reg [ADDR_WIDTH-1:0] a;
     reg [PORTS-1:0]         prev_valid, prev_ren;
-    reg [PORTS*IDX_BITS-1:0] prev_idx;
+    reg [PORTS*ROB_IDX_WIDTH-1:0] prev_idx;
     reg [PORTS*WDW-1:0]     prev_data;
     reg [PORTS-1:0]         prev_ack;
     integer mon_p;
@@ -32,7 +32,7 @@ module tb_ports_stall;
             for (mon_p = 0; mon_p < PORTS; mon_p = mon_p + 1) begin
                 if (prev_valid[mon_p] && !prev_ren[mon_p]) begin
                     if (rsp_valid[mon_p] !== 1'b1 ||
-                        rsp_idx[mon_p*IDX_BITS +: IDX_BITS] !== prev_idx[mon_p*IDX_BITS +: IDX_BITS] ||
+                        rsp_idx[mon_p*ROB_IDX_WIDTH +: ROB_IDX_WIDTH] !== prev_idx[mon_p*ROB_IDX_WIDTH +: ROB_IDX_WIDTH] ||
                         rsp_data[mon_p*WDW +: WDW] !== prev_data[mon_p*WDW +: WDW] ||
                         rsp_is_write_ack[mon_p] !== prev_ack[mon_p]) begin
                         errors = errors + 1;
@@ -47,13 +47,13 @@ module tb_ports_stall;
             prev_ack   = rsp_is_write_ack;
         end
     end
-    function [ADDR_W-1:0] hit_addr;
+    function [ADDR_WIDTH-1:0] hit_addr;
         input integer b, w;
         begin
             hit_addr = line_addr(0, 0, b) + 8 * (w % 8);
         end
     endfunction
-    function [ADDR_W-1:0] st_addr;
+    function [ADDR_WIDTH-1:0] st_addr;
         input integer b, w;
         begin
             st_addr = line_addr(0, 1, b) + 8 * (w % 8);
@@ -112,10 +112,10 @@ module tb_ports_stall;
             req_valid    = 4'b0111;
             req_is_write = 4'b0100;
             req_cacheable = {PORTS{1'b1}};
-            req_addr[0*ADDR_W +: ADDR_W] = line_addr(1, 0, 0);
-            req_addr[1*ADDR_W +: ADDR_W] = line_addr(1, 0, 1) + 8;
-            req_addr[2*ADDR_W +: ADDR_W] = line_addr(1, 1, 2);
-            req_addr[3*ADDR_W +: ADDR_W] = line_addr(1, 0, 3) + 16;
+            req_addr[0*ADDR_WIDTH +: ADDR_WIDTH] = line_addr(1, 0, 0);
+            req_addr[1*ADDR_WIDTH +: ADDR_WIDTH] = line_addr(1, 0, 1) + 8;
+            req_addr[2*ADDR_WIDTH +: ADDR_WIDTH] = line_addr(1, 1, 2);
+            req_addr[3*ADDR_WIDTH +: ADDR_WIDTH] = line_addr(1, 0, 3) + 16;
             req_idx      = {3'd3, 3'd2, 3'd1, 3'd0};
         end
         @(negedge clk);

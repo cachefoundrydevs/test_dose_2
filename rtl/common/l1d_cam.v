@@ -1,17 +1,17 @@
 `default_nettype none
 module l1d_cam #(
-    parameter N     = 8,
-    parameter KEY_W = 16
+    parameter ENTRIES     = 8,
+    parameter KEY_WIDTH = 16
 ) (
-    input  wire [N*KEY_W-1:0] stored_keys,
-    input  wire [N-1:0]       stored_valid,
-    input  wire [KEY_W-1:0]   search_key,
-    output wire [N-1:0]       match_onehot
+    input  wire [ENTRIES*KEY_WIDTH-1:0] stored_keys,
+    input  wire [ENTRIES-1:0]       stored_valid,
+    input  wire [KEY_WIDTH-1:0]   search_key,
+    output wire [ENTRIES-1:0]       match_onehot
 );
-    genvar g;
+    genvar entry_idx;
     generate
-        for (g = 0; g < N; g = g + 1) begin : g_cmp
-            assign match_onehot[g] = stored_valid[g] && (stored_keys[g*KEY_W +: KEY_W] == search_key);
+        for (entry_idx = 0; entry_idx < ENTRIES; entry_idx = entry_idx + 1) begin : g_compare
+            assign match_onehot[entry_idx] = stored_valid[entry_idx] && (stored_keys[entry_idx*KEY_WIDTH +: KEY_WIDTH] == search_key);
         end
     endgenerate
 endmodule

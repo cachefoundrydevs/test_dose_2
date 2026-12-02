@@ -10,27 +10,27 @@ module tb_l1d_soc;
 `else
     localparam SEED0 = 1;
 `endif
-    localparam ADDR_W   = 64;
+    localparam ADDR_WIDTH   = 64;
     localparam WDW      = 64;
     localparam LINE     = 64;
     localparam AXI_DW   = 128;
     localparam BEAT_B   = AXI_DW / 8;
     localparam ARLEN_W  = LINE / BEAT_B - 1;
     localparam RID_W    = 6;
-    localparam WID_W    = 9;
+    localparam WAIT_ID_WIDTH    = 9;
     localparam V1_ID_W  = 6;
-    localparam IDX_BITS = 3;
-    localparam NIDX     = (1 << IDX_BITS);
+    localparam ROB_IDX_WIDTH = 3;
+    localparam NIDX     = (1 << ROB_IDX_WIDTH);
     localparam MEM_BITS = 20;
-    localparam [ADDR_W-1:0] RANGE_LO = 64'h0002_0000;
-    localparam [ADDR_W-1:0] RANGE_HI = 64'h0003_FFFF;
+    localparam [ADDR_WIDTH-1:0] RANGE_LO = 64'h0002_0000;
+    localparam [ADDR_WIDTH-1:0] RANGE_HI = 64'h0003_FFFF;
     localparam NB         = 4;
     localparam SETS_PB    = 64;
     localparam SET_STRIDE = NB * LINE;
     localparam TAG_STRIDE = NB * SETS_PB * LINE;
     localparam NT         = 7;
     localparam NS         = 2;
-    localparam [ADDR_W-1:0] NC_BASE = 64'h0003_E000;
+    localparam [ADDR_WIDTH-1:0] NC_BASE = 64'h0003_E000;
     localparam NC_LINES   = 4;
     reg clk = 1'b0;
     reg rst = 1'b1;
@@ -38,18 +38,18 @@ module tb_l1d_soc;
     reg                 valid_cpu = 0, cachable = 1, rd_wr_cpu = 0;
     reg  [1:0]          mem_size_cpu = 0;
     reg  [1:0]          master_id_from_cpu = 0;
-    reg  [IDX_BITS-1:0] idx_from_cpu = 0;
-    reg  [ADDR_W-1:0]   PC_from_cpu = 0;
+    reg  [ROB_IDX_WIDTH-1:0] idx_from_cpu = 0;
+    reg  [ADDR_WIDTH-1:0]   PC_from_cpu = 0;
     reg  [WDW-1:0]      data_from_cpu = 0;
     reg                 read_enable_from_lsu = 1;
     reg                 clean = 0;
     wire                stop, clean_complete, flush_complete, mem_err;
     wire                r_valid, r_rdwr;
     wire [1:0]          r_size, r_mid;
-    wire [IDX_BITS-1:0] r_idx;
+    wire [ROB_IDX_WIDTH-1:0] r_idx;
     wire [WDW-1:0]      r_data;
     wire                D_axi_arvalid, D_axi_arready, D_axi_arlock;
-    wire [ADDR_W-1:0]   D_axi_araddr;
+    wire [ADDR_WIDTH-1:0]   D_axi_araddr;
     wire [RID_W-1:0]    D_axi_arid;
     wire [ARLEN_W-1:0]  D_axi_arlen;
     wire [2:0]          D_axi_arsize, D_axi_arprot;
@@ -61,19 +61,19 @@ module tb_l1d_soc;
     wire [RID_W-1:0]    D_axi_rid;
     wire [1:0]          D_axi_rres;
     wire                D_axi_wr_arvalid, D_axi_wr_arready, D_axi_wr_arlock;
-    wire [ADDR_W-1:0]   D_axi_wr_araddr;
-    wire [WID_W-1:0]    D_axi_wr_arid;
+    wire [ADDR_WIDTH-1:0]   D_axi_wr_araddr;
+    wire [WAIT_ID_WIDTH-1:0]    D_axi_wr_arid;
     wire [ARLEN_W-1:0]  D_axi_wr_arlen;
     wire [2:0]          D_axi_wr_arsize, D_axi_wr_arprot;
     wire [1:0]          D_axi_wr_arburst;
     wire [3:0]          D_axi_wr_arcache, D_axi_wr_arqos;
     wire                D_axi_wr_d_valid, D_axi_wr_d_last, D_axi_wr_d_ready;
     wire [AXI_DW-1:0]   D_axi_wr_d_data;
-    wire [WID_W-1:0]    D_axi_wr_d_id;
+    wire [WAIT_ID_WIDTH-1:0]    D_axi_wr_d_id;
     wire [BEAT_B-1:0]   D_axi_wr_strobe;
     wire                D_axi_wr_res_valid, D_axi_wr_res_ready;
     wire [1:0]          D_axi_wr_res_error_info;
-    wire [WID_W-1:0]    D_axi_wr_res_addr_id;
+    wire [WAIT_ID_WIDTH-1:0]    D_axi_wr_res_addr_id;
 `ifdef L1D_V14_COMPAT_TOP
     assign D_axi_aruser = 1'b0;
     dcache_v5_v14_compat dcache_dut (
@@ -108,7 +108,7 @@ module tb_l1d_soc;
         .axi_rready(D_axi_rready),
         .axi_wr_arvalid(D_axi_wr_arvalid),
         .axi_wr_araddr(D_axi_wr_araddr),
-        .axi_wr_arid(D_axi_wr_arid[WID_W-1:0]),
+        .axi_wr_arid(D_axi_wr_arid[WAIT_ID_WIDTH-1:0]),
         .axi_wr_arlen(D_axi_wr_arlen[ARLEN_W-1:0]),
         .axi_wr_arsize(D_axi_wr_arsize),
         .axi_wr_arburst(D_axi_wr_arburst),
@@ -120,12 +120,12 @@ module tb_l1d_soc;
         .axi_wr_d_valid(D_axi_wr_d_valid),
         .axi_wr_d_last(D_axi_wr_d_last),
         .axi_wr_d_data(D_axi_wr_d_data),
-        .axi_wr_d_id(D_axi_wr_d_id[WID_W-1:0]),
+        .axi_wr_d_id(D_axi_wr_d_id[WAIT_ID_WIDTH-1:0]),
         .axi_wr_strobe(D_axi_wr_strobe),
         .axi_wr_d_ready(D_axi_wr_d_ready),
         .axi_wr_res_valid(D_axi_wr_res_valid),
         .axi_wr_res_error_info(D_axi_wr_res_error_info),
-        .axi_wr_res_addr_id(D_axi_wr_res_addr_id[WID_W-1:0]),
+        .axi_wr_res_addr_id(D_axi_wr_res_addr_id[WAIT_ID_WIDTH-1:0]),
         .axi_wr_res_ready(D_axi_wr_res_ready),
         .stop(stop),
         .read_enable_from_lsu(read_enable_from_lsu),
@@ -158,7 +158,7 @@ module tb_l1d_soc;
         .amo_op_cpu(4'd0),
         .snp_valid(1'b0),
         .snp_ready(),
-        .snp_addr({ADDR_W{1'b0}}),
+        .snp_addr({ADDR_WIDTH{1'b0}}),
         .snp_inv(1'b0),
         .snpr_valid(),
         .snpr_ready(1'b1),
@@ -187,7 +187,7 @@ module tb_l1d_soc;
         .axi_rready(D_axi_rready),
         .axi_wr_arvalid(D_axi_wr_arvalid),
         .axi_wr_araddr(D_axi_wr_araddr),
-        .axi_wr_arid(D_axi_wr_arid[WID_W-1:0]),
+        .axi_wr_arid(D_axi_wr_arid[WAIT_ID_WIDTH-1:0]),
         .axi_wr_arlen(D_axi_wr_arlen[ARLEN_W-1:0]),
         .axi_wr_arsize(D_axi_wr_arsize),
         .axi_wr_arburst(D_axi_wr_arburst),
@@ -199,12 +199,12 @@ module tb_l1d_soc;
         .axi_wr_d_valid(D_axi_wr_d_valid),
         .axi_wr_d_last(D_axi_wr_d_last),
         .axi_wr_d_data(D_axi_wr_d_data),
-        .axi_wr_d_id(D_axi_wr_d_id[WID_W-1:0]),
+        .axi_wr_d_id(D_axi_wr_d_id[WAIT_ID_WIDTH-1:0]),
         .axi_wr_strobe(D_axi_wr_strobe),
         .axi_wr_d_ready(D_axi_wr_d_ready),
         .axi_wr_res_valid(D_axi_wr_res_valid),
         .axi_wr_res_error_info(D_axi_wr_res_error_info),
-        .axi_wr_res_addr_id(D_axi_wr_res_addr_id[WID_W-1:0]),
+        .axi_wr_res_addr_id(D_axi_wr_res_addr_id[WAIT_ID_WIDTH-1:0]),
         .axi_wr_res_ready(D_axi_wr_res_ready),
         .stop(stop),
         .read_enable_from_lsu(read_enable_from_lsu),
@@ -220,9 +220,9 @@ module tb_l1d_soc;
         .final_r_data_from_sheduler(r_data)
     );
 `endif
-    wire [WID_W-1:0] m_rid;
+    wire [WAIT_ID_WIDTH-1:0] m_rid;
     assign D_axi_rid = m_rid[RID_W-1:0];
-    axi_mem_model #(.ID_W(WID_W), .ADDR_W(ADDR_W), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
+    axi_mem_model #(.ID_W(WAIT_ID_WIDTH), .ADDR_W(ADDR_WIDTH), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
                     .LAT(8), .READY_PCT(70), .SEED(SEED0 + 11), .SHARED_PCT(20),
                     .LINE_BYTES(LINE), .HOLD_N(1)) u_mem (
         .clk(clk), .rst(rst),
@@ -233,13 +233,13 @@ module tb_l1d_soc;
         .wvalid(D_axi_wr_d_valid), .wready(D_axi_wr_d_ready),
         .bid(D_axi_wr_res_addr_id), .bresp(D_axi_wr_res_error_info),
         .bvalid(D_axi_wr_res_valid), .bready(D_axi_wr_res_ready),
-        .arid({{(WID_W-RID_W){1'b0}}, D_axi_arid}), .araddr(D_axi_araddr),
+        .arid({{(WAIT_ID_WIDTH-RID_W){1'b0}}, D_axi_arid}), .araddr(D_axi_araddr),
         .arlen({{(8-ARLEN_W){1'b0}}, D_axi_arlen}), .arsize(D_axi_arsize), .aruser(D_axi_aruser), .sh_mode(2'd0),
         .arvalid(D_axi_arvalid), .arready(D_axi_arready),
         .rid(m_rid), .rdata(D_axi_rdata), .rresp(D_axi_rres), .rlast(D_axi_rlast), .ruser(D_axi_ruser),
         .rvalid(D_axi_rvalid), .rready(D_axi_rready),
-        .hold_v(1'b0), .hold_a({ADDR_W{1'b0}}), .r_busy(), .r_line(),
-        .bd_valid(1'b0), .bd_addr({ADDR_W{1'b0}}), .bd_data({(LINE*8){1'b0}}),
+        .hold_v(1'b0), .hold_a({ADDR_WIDTH{1'b0}}), .r_busy(), .r_line(),
+        .bd_valid(1'b0), .bd_addr({ADDR_WIDTH{1'b0}}), .bd_data({(LINE*8){1'b0}}),
         .rdone_valid(), .rdone_line(), .rdone_unique()
     );
     reg [7:0]        ref_mem  [0:(1<<MEM_BITS)-1];
@@ -247,7 +247,7 @@ module tb_l1d_soc;
     reg              out_wr   [0:NIDX-1];
     reg [1:0]        out_size [0:NIDX-1];
     reg [WDW-1:0]    out_exp  [0:NIDX-1];
-    reg [ADDR_W-1:0] out_addr [0:NIDX-1];
+    reg [ADDR_WIDTH-1:0] out_addr [0:NIDX-1];
     integer seed, i, errors, issued, answered, n_out;
     integer n_ar, n_aw, n_w, n_ar1, n_aw1, n_stop;
     function [7:0] pattern;
@@ -256,7 +256,7 @@ module tb_l1d_soc;
             pattern = (a * 37) ^ (a >> 7) ^ 8'h5A;
         end
     endfunction
-    function [ADDR_W-1:0] rand_addr;
+    function [ADDR_WIDTH-1:0] rand_addr;
         input        nc;
         input [1:0]  size;
         integer t, s, b, off;
@@ -273,7 +273,7 @@ module tb_l1d_soc;
         end
     endfunction
     function [WDW-1:0] ref_read;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [1:0]        size;
         integer k;
         begin
@@ -286,7 +286,7 @@ module tb_l1d_soc;
         input        nc;
         input        wr;
         input [1:0]  size;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [WDW-1:0]    wd;
         integer f, k;
         begin
@@ -338,7 +338,7 @@ module tb_l1d_soc;
     end
     task check_addr;
         input [8*3-1:0]    ch;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input integer      len;
         input [2:0]        size;
         input [1:0]        burst;

@@ -12,9 +12,9 @@ module tb_prefetch;
 `else
     localparam BLAT = 6;
 `endif
-    localparam ADDR_W   = `L1D_ADDR_W;
+    localparam ADDR_WIDTH   = `L1D_ADDR_W;
     localparam WDW      = `L1D_WRITE_DATA_WIDTH;
-    localparam IDX_BITS = `L1D_IDX_BITS;
+    localparam ROB_IDX_WIDTH = `L1D_IDX_BITS;
     localparam NB       = `L1D_NUM_BANKS;
     localparam LINE     = `L1D_LINE_BYTES;
     localparam SETS     = `L1D_SETS;
@@ -26,9 +26,9 @@ module tb_prefetch;
     localparam PKT_LINE_EXTRA = 2 + BEATS;
     localparam PKT_NC_EXTRA   = 3;
     localparam OFF_W    = $clog2(LINE);
-    localparam BANK_W   = $clog2(NB);
+    localparam BANK_WIDTH   = $clog2(NB);
     localparam SET_W    = $clog2(SETS);
-    localparam TAG_LSB  = OFF_W + BANK_W + SET_W;
+    localparam TAG_LSB  = OFF_W + BANK_WIDTH + SET_W;
     reg clk = 1'b0;
     reg rst = 1'b1;
     always #5 clk = ~clk;
@@ -39,13 +39,13 @@ module tb_prefetch;
     reg                 valid_cpu = 0, cacheable = 1, rd_wr_cpu = 0;
     reg  [1:0]          mem_size_cpu = 3;
     reg  [1:0]          master_id_from_cpu = 0;
-    reg  [IDX_BITS-1:0] idx_from_cpu = 0;
-    reg  [ADDR_W-1:0]   PC_from_cpu = 0;
+    reg  [ROB_IDX_WIDTH-1:0] idx_from_cpu = 0;
+    reg  [ADDR_WIDTH-1:0]   PC_from_cpu = 0;
     reg  [WDW-1:0]      data_from_cpu = 0;
     reg                 read_enable_from_lsu = 1;
     wire                r_valid, r_rdwr;
     wire [1:0]          r_size, r_mid;
-    wire [IDX_BITS-1:0] r_idx;
+    wire [ROB_IDX_WIDTH-1:0] r_idx;
     wire [WDW-1:0]      r_data;
     wire [AXI_IDW-1:0]  awid, arid;
     reg  [AXI_IDW-1:0]  bid, rid;
@@ -66,7 +66,7 @@ module tb_prefetch;
         .cpu_request_master_id(master_id_from_cpu), .cpu_request_rob_index(idx_from_cpu),
         .cpu_request_addr(PC_from_cpu), .cpu_request_store_data(data_from_cpu),
         .cpu_request_is_atomic(1'b0), .cpu_request_atomic_is_amo(1'b0), .cpu_request_amo_op(4'd0),
-        .snoop_request_valid(1'b0), .snoop_request_ready(), .snoop_request_addr({ADDR_W{1'b0}}), .snoop_request_invalidate(1'b0),
+        .snoop_request_valid(1'b0), .snoop_request_ready(), .snoop_request_addr({ADDR_WIDTH{1'b0}}), .snoop_request_invalidate(1'b0),
         .snoop_response_valid(), .snoop_response_ready(1'b1), .snoop_response_addr(), .snoop_response_present(), .snoop_response_dirty(), .snoop_response_data(),
         .amo_lock_timeout_sticky(),
         .lsu_response_read_enable(read_enable_from_lsu),
@@ -157,10 +157,10 @@ module tb_prefetch;
     end
     integer c0 = 0;
     reg     trace = 0;
-    integer t_issue [0:(1<<IDX_BITS)-1];
-    integer t_resp  [0:(1<<IDX_BITS)-1];
-    reg [WDW-1:0] d_resp [0:(1<<IDX_BITS)-1];
-    reg     pend    [0:(1<<IDX_BITS)-1];
+    integer t_issue [0:(1<<ROB_IDX_WIDTH)-1];
+    integer t_resp  [0:(1<<ROB_IDX_WIDTH)-1];
+    reg [WDW-1:0] d_resp [0:(1<<ROB_IDX_WIDTH)-1];
+    reg     pend    [0:(1<<ROB_IDX_WIDTH)-1];
     integer errors = 0;
     integer next_idx = 0;
     always @(posedge clk) begin
@@ -174,21 +174,21 @@ module tb_prefetch;
             d_resp[r_idx] <= r_data;
         end
     end
-    function [ADDR_W-1:0] mk;
+    function [ADDR_WIDTH-1:0] mk;
         input integer tag, set, bank, off;
         begin
-            mk = ({{(ADDR_W-32){1'b0}}, tag[31:0]} << TAG_LSB) | (set << (OFF_W + BANK_W)) |
+            mk = ({{(ADDR_WIDTH-32){1'b0}}, tag[31:0]} << TAG_LSB) | (set << (OFF_W + BANK_WIDTH)) |
                  (bank << OFF_W) | off;
         end
     endfunction
     task issue;
         input        wr;
         input        cach;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         output integer id;
         begin
             id = next_idx;
-            next_idx = (next_idx + 1) % (1 << IDX_BITS);
+            next_idx = (next_idx + 1) % (1 << ROB_IDX_WIDTH);
             valid_cpu    = 1'b1;
             rd_wr_cpu    = wr;
             cacheable    = cach;
@@ -244,15 +244,15 @@ module tb_prefetch;
         end
     endtask
     task vc_valid_line;
-        output [ADDR_W-1:0] a;
+        output [ADDR_WIDTH-1:0] a;
         output integer      found;
         integer s;
         begin
             found = 0;
             a = 0;
             for (s = 0; s < VCS; s = s + 1)
-                if (!found && dut.u_ports.u_dcache.g_bank[0].u_bank.u_vc.st[s] == 3'd1) begin
-                    a = {dut.u_ports.u_dcache.g_bank[0].u_bank.u_vc.la[s], {OFF_W{1'b0}}};
+                if (!found && dut.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.slot_state[s] == 3'd1) begin
+                    a = {dut.u_ports.u_dcache.g_bank[0].u_bank.u_victim_cache.slot_line_addr[s], {OFF_W{1'b0}}};
                     found = 1;
                 end
         end
@@ -260,10 +260,10 @@ module tb_prefetch;
     integer fb_issued = 0, fb_in_cache = 0, fb_in_flight = 0, fb_dropped = 0, pf_hits = 0;
     integer cnt_bank;
     always @(posedge clk) if (!rst) begin
-        if (dut.u_ports.u_dcache.g_bank[0].u_bank.pf_fb_valid) count_fb(dut.u_ports.u_dcache.g_bank[0].u_bank.pf_fb_result);
-        if (dut.u_ports.u_dcache.g_bank[1].u_bank.pf_fb_valid) count_fb(dut.u_ports.u_dcache.g_bank[1].u_bank.pf_fb_result);
-        if (dut.u_ports.u_dcache.g_bank[2].u_bank.pf_fb_valid) count_fb(dut.u_ports.u_dcache.g_bank[2].u_bank.pf_fb_result);
-        if (dut.u_ports.u_dcache.g_bank[3].u_bank.pf_fb_valid) count_fb(dut.u_ports.u_dcache.g_bank[3].u_bank.pf_fb_result);
+        if (dut.u_ports.u_dcache.g_bank[0].u_bank.pf_feedback_valid) count_fb(dut.u_ports.u_dcache.g_bank[0].u_bank.pf_feedback_result);
+        if (dut.u_ports.u_dcache.g_bank[1].u_bank.pf_feedback_valid) count_fb(dut.u_ports.u_dcache.g_bank[1].u_bank.pf_feedback_result);
+        if (dut.u_ports.u_dcache.g_bank[2].u_bank.pf_feedback_valid) count_fb(dut.u_ports.u_dcache.g_bank[2].u_bank.pf_feedback_result);
+        if (dut.u_ports.u_dcache.g_bank[3].u_bank.pf_feedback_valid) count_fb(dut.u_ports.u_dcache.g_bank[3].u_bank.pf_feedback_result);
         if (dut.u_ports.u_dcache.g_bank[0].u_bank.train_valid && dut.u_ports.u_dcache.g_bank[0].u_bank.train_pf_hit) pf_hits = pf_hits + 1;
         if (dut.u_ports.u_dcache.g_bank[1].u_bank.train_valid && dut.u_ports.u_dcache.g_bank[1].u_bank.train_pf_hit) pf_hits = pf_hits + 1;
         if (dut.u_ports.u_dcache.g_bank[2].u_bank.train_valid && dut.u_ports.u_dcache.g_bank[2].u_bank.train_pf_hit) pf_hits = pf_hits + 1;
@@ -291,9 +291,9 @@ module tb_prefetch;
     localparam N_LINES = 48;
     localparam GAP     = 12;
     integer id0, line_n, hits, misses, data_bad, lat;
-    reg [ADDR_W-1:0] a;
+    reg [ADDR_WIDTH-1:0] a;
     task walk;
-        input [ADDR_W-1:0] base;
+        input [ADDR_WIDTH-1:0] base;
         begin
             hits = 0; misses = 0; data_bad = 0;
             for (line_n = 0; line_n < N_LINES; line_n = line_n + 1) begin
@@ -302,9 +302,9 @@ module tb_prefetch;
                 issue(0, 1, a, id0); idle; wait_done(id0);
                 lat = t_resp[id0] - t_issue[id0];
                 if (lat == 4) hits = hits + 1; else misses = misses + 1;
-                if (d_resp[id0] !== {a[ADDR_W-1:6], 6'd0}) begin
+                if (d_resp[id0] !== {a[ADDR_WIDTH-1:6], 6'd0}) begin
                     data_bad = data_bad + 1;
-                    $display("  ERROR load %0h returned %h, expected %h", a, d_resp[id0], {a[ADDR_W-1:6], 6'd0});
+                    $display("  ERROR load %0h returned %h, expected %h", a, d_resp[id0], {a[ADDR_WIDTH-1:6], 6'd0});
                 end
                 repeat (GAP) @(negedge clk);
             end
@@ -312,7 +312,7 @@ module tb_prefetch;
     endtask
     integer issued_before;
     initial begin
-        for (k = 0; k < (1 << IDX_BITS); k = k + 1) pend[k] = 1'b0;
+        for (k = 0; k < (1 << ROB_IDX_WIDTH); k = k + 1) pend[k] = 1'b0;
         force dut.u_ports.u_dcache.pf_enable = 1'b0;
         repeat (4) @(negedge clk);
         rst = 1'b0;

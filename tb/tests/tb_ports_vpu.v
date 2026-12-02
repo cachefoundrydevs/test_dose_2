@@ -34,7 +34,7 @@ module tb_ports_vpu;
 `define TBP_VPU
 `include "tb_ports_common.vh"
     integer ent, ent2, w, k, pp, kk, rot, t_wait, op_limit;
-    reg [ADDR_W-1:0]  line_a, line_b, line_c, line_d;
+    reg [ADDR_WIDTH-1:0]  line_a, line_b, line_c, line_d;
     reg [LINE*8-1:0]  line_v;
     integer n_vst_upg, n_vst_miss, n_vld_vc, n_door_wait;
     initial begin n_vst_upg = 0; n_vst_miss = 0; n_vld_vc = 0; n_door_wait = 0; end
@@ -43,17 +43,17 @@ module tb_ports_vpu;
         for (gb = 0; gb < NB; gb = gb + 1) begin : g_cov
             always @(posedge clk) begin
                 if (!rst) begin
-                    if (dut.u_dcache.g_bank[gb].u_bank.u_s1.s1_lsu_th && dut.u_dcache.g_bank[gb].u_bank.u_s1.m_upg &&
-                        dut.u_dcache.g_bank[gb].u_bank.u_s1.s1_line_op && dut.u_dcache.g_bank[gb].u_bank.u_s1.s1_store)
+                    if (dut.u_dcache.g_bank[gb].u_bank.u_bank_s1.s1_lsu_tag_hit && dut.u_dcache.g_bank[gb].u_bank.u_bank_s1.upgrade_needed &&
+                        dut.u_dcache.g_bank[gb].u_bank.u_bank_s1.s1_whole_line && dut.u_dcache.g_bank[gb].u_bank.u_bank_s1.s1_store)
                         n_vst_upg = n_vst_upg + 1;
-                    if (dut.u_dcache.g_bank[gb].u_bank.m_alloc && dut.u_dcache.g_bank[gb].u_bank.u_s2.s2_line_op &&
-                        dut.u_dcache.g_bank[gb].u_bank.u_s2.s2_store)
+                    if (dut.u_dcache.g_bank[gb].u_bank.mshr_allocate && dut.u_dcache.g_bank[gb].u_bank.u_bank_s2.s2_whole_line_access &&
+                        dut.u_dcache.g_bank[gb].u_bank.u_bank_s2.s2_store)
                         n_vst_miss = n_vst_miss + 1;
-                    if (dut.u_dcache.g_bank[gb].u_bank.s3_load && dut.u_dcache.g_bank[gb].u_bank.u_s2.s3_from_vc &&
-                        dut.u_dcache.g_bank[gb].u_bank.u_s2.s2_line_op && !dut.u_dcache.g_bank[gb].u_bank.u_s2.s2_store)
+                    if (dut.u_dcache.g_bank[gb].u_bank.s2_rsp_valid && dut.u_dcache.g_bank[gb].u_bank.u_bank_s2.rsp_from_vc &&
+                        dut.u_dcache.g_bank[gb].u_bank.u_bank_s2.s2_whole_line_access && !dut.u_dcache.g_bank[gb].u_bank.u_bank_s2.s2_store)
                         n_vld_vc = n_vld_vc + 1;
-                    if (dut.u_dcache.u_front.pin_for_bank[gb*4 + 3] && dut.u_dcache.u_front.pin_line_store[3] &&
-                        !dut.u_dcache.u_front.g_bank[gb].vec_ok)
+                    if (dut.u_dcache.u_port_front.pin_for_bank[gb*4 + 3] && dut.u_dcache.u_port_front.pin_line_store[3] &&
+                        !dut.u_dcache.u_port_front.g_bank[gb].vector_slot_ok)
                         n_door_wait = n_door_wait + 1;
                 end
             end
@@ -68,7 +68,7 @@ module tb_ports_vpu;
     endfunction
     task vpu_now;
         input              is_write;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [LINE*8-1:0] d;
         output integer     e;
         integer n;
@@ -81,7 +81,7 @@ module tb_ports_vpu;
     task scalar_now;
         input integer      pt;
         input [2:0]        kind;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         input [WDW-1:0]    d;
         output integer     e;
         integer n;
@@ -105,7 +105,7 @@ module tb_ports_vpu;
         reg               nc, wr;
         reg [1:0]         size;
         reg [WDW-1:0]     wd;
-        reg [ADDR_W-1:0]  a;
+        reg [ADDR_WIDTH-1:0]  a;
         integer           r, off;
         begin
             rot = rot + 1;
@@ -123,7 +123,7 @@ module tb_ports_vpu;
                     else              a = line_addr({$random(seed)} % NT, {$random(seed)} % NS, {$random(seed)} % NB) + off;
                     if (!nc && pp == 2 && r >= 85 && r < 94) begin
                         size = (({$random(seed)} % 2) == 0) ? 2'd3 : 2'd2;
-                        a    = {a[ADDR_W-1:6], 3'd0, 3'd0} + ((size == 2'd2) ? (({$random(seed)} % 2) * 4) : 0);
+                        a    = {a[ADDR_WIDTH-1:6], 3'd0, 3'd0} + ((size == 2'd2) ? (({$random(seed)} % 2) * 4) : 0);
                         if (!rule_r3_clash(a, 1'b1))
                             send(pp, K_AMO, 1'b0, size, a, wd, {$random(seed)} % 9, ent);
                     end else if (!rule_r3_clash(a, wr)) begin

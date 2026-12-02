@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module axi_mem_model #(
     parameter ID_W      = 6,
-    parameter ADDR_W    = 64,
+    parameter ADDR_WIDTH    = 64,
     parameter DATA_W    = 128,
     parameter MEM_BITS  = 20,
     parameter LAT       = 8,
@@ -14,7 +14,7 @@ module axi_mem_model #(
     input  wire              clk,
     input  wire              rst,
     input  wire [ID_W-1:0]   awid,
-    input  wire [ADDR_W-1:0] awaddr,
+    input  wire [ADDR_WIDTH-1:0] awaddr,
     input  wire [7:0]        awlen,
     input  wire [2:0]        awsize,
     input  wire              awvalid,
@@ -29,7 +29,7 @@ module axi_mem_model #(
     output reg               bvalid,
     input  wire              bready,
     input  wire [ID_W-1:0]   arid,
-    input  wire [ADDR_W-1:0] araddr,
+    input  wire [ADDR_WIDTH-1:0] araddr,
     input  wire [7:0]        arlen,
     input  wire [2:0]        arsize,
     input  wire              aruser,
@@ -44,14 +44,14 @@ module axi_mem_model #(
     output reg               rvalid,
     input  wire              rready,
     input  wire [HOLD_N-1:0]        hold_v,
-    input  wire [HOLD_N*ADDR_W-1:0] hold_a,
+    input  wire [HOLD_N*ADDR_WIDTH-1:0] hold_a,
     output wire                     r_busy,
-    output wire [ADDR_W-1:0]        r_line,
+    output wire [ADDR_WIDTH-1:0]        r_line,
     input  wire                     bd_valid,
-    input  wire [ADDR_W-1:0]        bd_addr,
+    input  wire [ADDR_WIDTH-1:0]        bd_addr,
     input  wire [LINE_BYTES*8-1:0]  bd_data,
     output reg                      rdone_valid,
-    output reg  [ADDR_W-1:0]        rdone_line,
+    output reg  [ADDR_WIDTH-1:0]        rdone_line,
     output reg                      rdone_unique
 );
     localparam MEM_BYTES = (1 << MEM_BITS);
@@ -79,7 +79,7 @@ module axi_mem_model #(
     endfunction
     reg              rq_v   [0:QD-1];
     reg [ID_W-1:0]   rq_id  [0:QD-1];
-    reg [ADDR_W-1:0] rq_ad  [0:QD-1];
+    reg [ADDR_WIDTH-1:0] rq_ad  [0:QD-1];
     reg [7:0]        rq_len [0:QD-1];
     reg [2:0]        rq_sz  [0:QD-1];
     reg [31:0]       rq_seq [0:QD-1];
@@ -96,8 +96,8 @@ module axi_mem_model #(
     reg              older_same;
     reg              held;
     integer          h;
-    function [ADDR_W-1:0] line_of;
-        input [ADDR_W-1:0] a;
+    function [ADDR_WIDTH-1:0] line_of;
+        input [ADDR_WIDTH-1:0] a;
         begin
             line_of = a & ~(LINE_BYTES - 1);
         end
@@ -116,7 +116,7 @@ module axi_mem_model #(
                             older_same = 1;
                     held = 0;
                     for (h = 0; h < HOLD_N; h = h + 1)
-                        if (hold_v[h] === 1'b1 && line_of(hold_a[h*ADDR_W +: ADDR_W]) == line_of(rq_ad[k]))
+                        if (hold_v[h] === 1'b1 && line_of(hold_a[h*ADDR_WIDTH +: ADDR_WIDTH]) == line_of(rq_ad[k]))
                             held = 1;
                     if (!older_same && !held) begin
                         nc = nc + 1;
@@ -127,7 +127,7 @@ module axi_mem_model #(
         end
     endtask
     function [DATA_W-1:0] read_beat;
-        input [ADDR_W-1:0] a;
+        input [ADDR_WIDTH-1:0] a;
         integer b;
         reg [MEM_BITS-1:0] base;
         begin
@@ -199,7 +199,7 @@ module axi_mem_model #(
         end
     end
     reg [ID_W-1:0]   wq_id  [0:QD-1];
-    reg [ADDR_W-1:0] wq_ad  [0:QD-1];
+    reg [ADDR_WIDTH-1:0] wq_ad  [0:QD-1];
     reg [2:0]        wq_sz  [0:QD-1];
     reg [4:0]        wq_head, wq_tail;
     reg [5:0]        wq_cnt;
