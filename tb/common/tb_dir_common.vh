@@ -50,8 +50,8 @@
     wire [AXI_DW/8-1:0] wstrb;
     `L1D_TB_TOP #(
         .SETS(SETS), .WAYS(WAYS), .LSU_BUF_DEPTH(LSU_BUF), .MSHR_ENTRIES(MSHR),
-        .MSHR_NC_ENTRIES(NCE), .VC_SLOTS(VCS), .RESP_FIFO_DEPTH(RFIFO), .AXI_ID_W(AXI_IDW),
-        .LOCK_TIMEOUT(LOCK_TO)
+        .MSHR_NC_ENTRIES(NCE), .VC_SLOTS(VCS), .RSP_FIFO_DEPTH(RFIFO), .AXI_ID_W(AXI_IDW),
+        .AMO_LOCK_TIMEOUT(LOCK_TO)
     ) dut (
         .clk(clk), .rst(rst),
         .flush_request(flush), .clean_request(clean), .flush_complete(flush_complete), .clean_complete(clean_complete),
@@ -83,7 +83,7 @@
     reg [ADDR_WIDTH-1:0] hold_a = 0;
     reg [1:0]        sh_mode = 2'd1;
     wire             snpr_take = snpr_valid;
-    axi_mem_model #(.ID_W(AXI_IDW), .ADDR_W(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
+    axi_mem_model #(.ID_W(AXI_IDW), .ADDR_WIDTH(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
                     .LAT(8), .READY_PCT(100), .SEED(3), .SHARED_PCT(0),
                     .LINE_BYTES(LINE), .HOLD_N(1)) u_mem (
         .clk(clk), .rst(rst),

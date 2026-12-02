@@ -222,7 +222,7 @@ module tb_l1d_soc;
 `endif
     wire [WAIT_ID_WIDTH-1:0] m_rid;
     assign D_axi_rid = m_rid[RID_W-1:0];
-    axi_mem_model #(.ID_W(WAIT_ID_WIDTH), .ADDR_W(ADDR_WIDTH), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
+    axi_mem_model #(.ID_W(WAIT_ID_WIDTH), .ADDR_WIDTH(ADDR_WIDTH), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
                     .LAT(8), .READY_PCT(70), .SEED(SEED0 + 11), .SHARED_PCT(20),
                     .LINE_BYTES(LINE), .HOLD_N(1)) u_mem (
         .clk(clk), .rst(rst),

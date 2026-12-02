@@ -199,12 +199,12 @@ module dcache_v5_v14_compat #(
         .l2_rsp_err               (l2_response_error)
     );
     l2_pkt_axi_bridge #(
-        .ADDR_W     (L2_ADDR_W),
+        .ADDR_WIDTH     (L2_ADDR_W),
         .MID_W      (L2_MID_W),
         .TID_W      (L2_TID_W),
         .DATA_W     (D_CACHE_LINE*8),
-        .AXI_ADDR_W (D_ADDR_WIDTH),
-        .AXI_DATA_W (D_MM_BUS_SIZE_BITS),
+        .AXI_ADDR_WIDTH (D_ADDR_WIDTH),
+        .AXI_DATA_WIDTH (D_MM_BUS_SIZE_BITS),
         .ID_HAS_MID (0),
         .AXI_ID_W   (L2_TID_W),
         .N_OUT      (BRIDGE_SLOTS)

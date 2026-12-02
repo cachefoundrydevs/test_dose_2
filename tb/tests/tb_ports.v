@@ -74,7 +74,7 @@ module tb_ports;
     wire [AXI_DW/8-1:0] wstrb;
     l1d_top_axi_ports #(
         .SETS(SETS), .WAYS(WAYS), .LSU_BUF_DEPTH(LSU_BUF), .MSHR_ENTRIES(MSHR),
-        .MSHR_NC_ENTRIES(NCE), .VC_SLOTS(VCS), .RESP_FIFO_DEPTH(RFIFO), .AXI_ID_W(AXI_IDW)
+        .MSHR_NC_ENTRIES(NCE), .VC_SLOTS(VCS), .RSP_FIFO_DEPTH(RFIFO), .AXI_ID_W(AXI_IDW)
     ) dut (
         .clk(clk), .rst(rst),
         .flush_request(flush), .clean_request(clean), .flush_complete(flush_complete), .clean_complete(clean_complete),
@@ -102,7 +102,7 @@ module tb_ports;
         .m_axi_ruser(ruser), .m_axi_rvalid(rvalid), .m_axi_rready(rready),
         .rd_pend_valid(), .rd_pend_addr()
     );
-    axi_mem_model #(.ID_W(AXI_IDW), .ADDR_W(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
+    axi_mem_model #(.ID_W(AXI_IDW), .ADDR_WIDTH(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
                     .LAT(8), .READY_PCT(70), .SEED(SEED0 + 7), .SHARED_PCT(0),
                     .LINE_BYTES(LINE), .HOLD_N(1)) u_mem (
         .clk(clk), .rst(rst),

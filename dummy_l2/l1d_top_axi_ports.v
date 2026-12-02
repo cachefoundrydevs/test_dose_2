@@ -220,8 +220,8 @@ module l1d_top_axi_ports #(
         .l2_req_valid(l2_req_valid), .l2_req_ready(l2_req_ready), .l2_req_packet(l2_req_pkt),
         .l2_rsp_valid(l2_resp_valid), .l2_rsp_ready(l2_resp_ready), .l2_rsp_packet(l2_resp_pkt), .l2_rsp_err(l2_resp_err)
     );
-    l2_pkt_axi_bridge #(.ADDR_W(L2_ADDR_W), .TID_W(L2_TID_W), .DATA_W(LINE_BYTES*8), .AXI_ADDR_W(AXI_ADDR_WIDTH),
-                        .AXI_DATA_W(AXI_DATA_WIDTH), .ID_HAS_MID(0), .AXI_ID_W(AXI_ID_W), .N_OUT(BRIDGE_SLOTS)) u_bridge (
+    l2_pkt_axi_bridge #(.ADDR_WIDTH(L2_ADDR_W), .TID_W(L2_TID_W), .DATA_W(LINE_BYTES*8), .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH),
+                        .AXI_DATA_WIDTH(AXI_DATA_WIDTH), .ID_HAS_MID(0), .AXI_ID_W(AXI_ID_W), .N_OUT(BRIDGE_SLOTS)) u_bridge (
         .clk(clk), .rst(rst),
         .req_valid(l2_req_valid), .req_pkt(l2_req_pkt), .req_ready(l2_req_ready),
         .resp_ready(l2_resp_ready), .resp_valid(l2_resp_valid), .resp_pkt(l2_resp_pkt), .resp_err(l2_resp_err),

@@ -145,19 +145,19 @@ module l1d_top_soc #(
     wire [1:0]                    awburst, arburst;
     wire [3:0]                    awcache, arcache;
     l1d_top_axi #(
-        .ADDR_W           (D_ADDR_WIDTH),
+        .ADDR_WIDTH           (D_ADDR_WIDTH),
         .LINE_BYTES       (D_CACHE_LINE),
         .NUM_BANKS        (NUM_BANKS),
         .SETS             (SETS),
         .WAYS             (D_NUM_OF_WAYS),
         .WRITE_DATA_WIDTH (D_WRITE_DATA_WIDTH),
-        .MEM_SIZE_BITS    (D_MEM_SIZE_BITS),
-        .MASTER_ID_BITS   (D_MASTER_ID_BITS),
-        .IDX_BITS         (D_IDX_BITS),
+        .ACCESS_SIZE_WIDTH    (D_MEM_SIZE_BITS),
+        .MASTER_ID_WIDTH   (D_MASTER_ID_BITS),
+        .ROB_IDX_WIDTH         (D_IDX_BITS),
         .MSHR_ENTRIES     (MSHR_E),
         .VC_SLOTS         (VC_S),
-        .AXI_DATA_W       (D_MM_BUS_SIZE_BITS),
-        .AXI_ADDR_W       (D_ADDR_WIDTH),
+        .AXI_DATA_WIDTH       (D_MM_BUS_SIZE_BITS),
+        .AXI_ADDR_WIDTH       (D_ADDR_WIDTH),
         .AXI_ID_W         (ID_W)
     ) u_l1d (
         .clk                       (clk),

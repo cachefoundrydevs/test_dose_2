@@ -181,8 +181,8 @@ module l1d_top_single_port_axi #(
         .l2_rsp_packet              (l2_response_packet),
         .l2_rsp_err              (l2_response_error)
     );
-    l2_pkt_axi_bridge #(.ADDR_W(L2_ADDR_W), .MID_W(L2_MID_W), .TID_W(L2_TID_W), .DATA_W(LINE_BYTES*8),
-                        .AXI_ADDR_W(AXI_ADDR_WIDTH), .AXI_DATA_W(AXI_DATA_WIDTH), .ID_HAS_MID(0), .AXI_ID_W(AXI_ID_W),
+    l2_pkt_axi_bridge #(.ADDR_WIDTH(L2_ADDR_W), .MID_W(L2_MID_W), .TID_W(L2_TID_W), .DATA_W(LINE_BYTES*8),
+                        .AXI_ADDR_WIDTH(AXI_ADDR_WIDTH), .AXI_DATA_WIDTH(AXI_DATA_WIDTH), .ID_HAS_MID(0), .AXI_ID_W(AXI_ID_W),
                         .N_OUT(BRIDGE_SLOTS)) u_bridge (
         .clk(clk), .rst(rst),
         .req_valid(l2_request_valid), .req_pkt(l2_request_packet), .req_ready(l2_request_ready),

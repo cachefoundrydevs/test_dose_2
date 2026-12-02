@@ -95,7 +95,7 @@ module tb_l1d_coh;
     wire [16*ADDR_WIDTH-1:0]     pend_a;
     `L1D_TB_TOP #(
         .SETS(SETS), .WAYS(WAYS), .LSU_BUF_DEPTH(LSU_BUF), .MSHR_ENTRIES(MSHR),
-        .MSHR_NC_ENTRIES(NCE), .VC_SLOTS(VCS), .RESP_FIFO_DEPTH(RFIFO), .AXI_ID_W(AXI_IDW)
+        .MSHR_NC_ENTRIES(NCE), .VC_SLOTS(VCS), .RSP_FIFO_DEPTH(RFIFO), .AXI_ID_W(AXI_IDW)
     ) dut (
         .clk(clk), .rst(rst),
         .flush_request(flush), .clean_request(clean), .flush_complete(flush_complete), .clean_complete(clean_complete),
@@ -130,7 +130,7 @@ module tb_l1d_coh;
     wire                     r_busy, bd_valid, rdone_valid, rdone_unique;
     wire [ADDR_WIDTH-1:0]        r_line, bd_addr, rdone_line;
     wire [LINE*8-1:0]        bd_data;
-    axi_mem_model #(.ID_W(AXI_IDW), .ADDR_W(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
+    axi_mem_model #(.ID_W(AXI_IDW), .ADDR_WIDTH(AXI_AW), .DATA_W(AXI_DW), .MEM_BITS(MEM_BITS),
                     .LAT(8), .READY_PCT(70), .SEED(SEED0 + 7), .SHARED_PCT(SHARED_PCT),
                     .LINE_BYTES(LINE), .HOLD_N(OPEN_N)) u_mem (
         .clk(clk), .rst(rst),
@@ -150,7 +150,7 @@ module tb_l1d_coh;
     wire        ans_valid, ans_inv, ans_present, ans_dirty, sg_idle;
     wire [ADDR_WIDTH-1:0] ans_line;
     wire [31:0] sg_err;
-    snoop_gen #(.PEND_N(16), .ADDR_W(ADDR_WIDTH), .LINE(LINE), .NB(NB), .TAG_STRIDE(TAG_STRIDE), .SET_STRIDE(SET_STRIDE),
+    snoop_gen #(.PEND_N(16), .ADDR_WIDTH(ADDR_WIDTH), .LINE(LINE), .NB(NB), .TAG_STRIDE(TAG_STRIDE), .SET_STRIDE(SET_STRIDE),
                 .NT(NT), .NS(NS), .OPEN_N(OPEN_N), .COOL(2), .SEED(SEED0 + 13),
                 .SNP_PCT(SNP_PCT), .INV_PCT(50), .READY_PCT(80)) u_snp (
         .clk(clk), .rst(rst), .enable(snp_en), .focus_v(focus_v), .focus_a(focus_a),
