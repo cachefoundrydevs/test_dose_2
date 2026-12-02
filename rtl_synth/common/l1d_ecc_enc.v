@@ -21,7 +21,7 @@ module l1d_ecc_enc #(
                 is_power_of_two = 0;
                 for (check_bit_idx = 0; check_bit_idx <= HAMMING_WIDTH; check_bit_idx = check_bit_idx + 1)
                     if (code_position == (1 << check_bit_idx)) is_power_of_two = 1;
-                if (!is_power_of_two) begin
+                if (is_power_of_two == 0) begin
                     if (data_positions_seen == wanted_data_bit) find_code_position = code_position;
                     data_positions_seen = data_positions_seen + 1;
                 end
@@ -33,7 +33,7 @@ module l1d_ecc_enc #(
         integer data_bit_idx;
         begin
             for (data_bit_idx = 0; data_bit_idx < DATA_WIDTH; data_bit_idx = data_bit_idx + 1)
-                build_hamming_mask[data_bit_idx] = ((find_code_position(data_bit_idx) >> hamming_bit) & 1) ? 1'b1 : 1'b0;
+                build_hamming_mask[data_bit_idx] = (((find_code_position(data_bit_idx) >> hamming_bit) & 1) != 0) ? 1'b1 : 1'b0;
         end
     endfunction
     wire [HAMMING_WIDTH-1:0] hamming_bits;
@@ -52,7 +52,7 @@ module l1d_ecc_enc #(
             for (data_bit_idx = 0; data_bit_idx < DATA_WIDTH; data_bit_idx = data_bit_idx + 1) begin
                 odd_count = 1'b1;
                 for (check_bit_idx = 0; check_bit_idx < HAMMING_WIDTH; check_bit_idx = check_bit_idx + 1)
-                    odd_count = odd_count ^ (((find_code_position(data_bit_idx) >> check_bit_idx) & 1) ? 1'b1 : 1'b0);
+                    odd_count = odd_count ^ ((((find_code_position(data_bit_idx) >> check_bit_idx) & 1) != 0) ? 1'b1 : 1'b0);
                 build_parity_mask[data_bit_idx] = odd_count;
             end
         end

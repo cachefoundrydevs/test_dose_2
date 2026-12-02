@@ -35,7 +35,7 @@ module l1d_arb_rr #(
         for (index_bit_idx = 0; index_bit_idx < IDX_WIDTH; index_bit_idx = index_bit_idx + 1) begin : g_index_bit
             wire [REQUESTERS-1:0] index_terms;
             for (term_requester_idx = 0; term_requester_idx < REQUESTERS; term_requester_idx = term_requester_idx + 1) begin : g_term
-                if ((term_requester_idx >> index_bit_idx) & 1) begin : g_set
+                if (((term_requester_idx >> index_bit_idx) & 1) != 0) begin : g_set
                     assign index_terms[term_requester_idx] = grant_onehot[term_requester_idx];
                 end else begin : g_clear
                     assign index_terms[term_requester_idx] = 1'b0;

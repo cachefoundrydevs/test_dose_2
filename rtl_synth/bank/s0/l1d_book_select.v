@@ -73,9 +73,6 @@ module l1d_book_select #(
     assign entry_offer_bookable   = entry_ready_valid && entry_credit_ok;
     assign arrival_offer_bookable = arrival_ready_valid && arrival_credit_ok;
     assign book_now_prefetch = cpu_go && !entry_offer_bookable && !arrival_offer_bookable && prefetch_valid;
-    wire book_now_any_no_arrival;
-    assign book_now_any_no_arrival = book_now_snoop || book_now_refill || book_now_maintenance || book_now_entry ||
-                                     book_now_prefetch_no_arrival;
     wire book_now_any;
     assign book_now_any = book_now_snoop || book_now_refill || book_now_maintenance ||
                           (cpu_go && (entry_offer_bookable || arrival_offer_bookable || prefetch_valid));

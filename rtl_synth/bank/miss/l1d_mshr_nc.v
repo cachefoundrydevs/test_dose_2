@@ -58,6 +58,7 @@ module l1d_mshr_nc #(`L1D_PARAMS) (
     wire [QUEUE_ENTRY_WIDTH-1:0] fifo_head;
     wire           fifo_empty, fifo_full;
     wire           fifo_pop;
+    wire [$clog2(QUEUE_DEPTH + 1)-1:0] request_fifo_free_slots_next_unused;
     l1d_fifo #(.WIDTH(QUEUE_ENTRY_WIDTH), .DEPTH(QUEUE_DEPTH)) u_request_fifo (
         .clk        (clk),
         .rst        (rst),
@@ -68,7 +69,8 @@ module l1d_mshr_nc #(`L1D_PARAMS) (
         .empty      (fifo_empty),
         .full       (fifo_full),
         .used_slots (),
-        .free_slots ()
+        .free_slots (),
+        .free_slots_next (request_fifo_free_slots_next_unused)
     );
     reg [1:0] used_places_cnt;
     assign can_allocate = (MSHR_NC_ENTRIES < 2) ? (used_places_cnt == 2'd0) : !fifo_full;
@@ -82,7 +84,7 @@ module l1d_mshr_nc #(`L1D_PARAMS) (
     always @(posedge clk) begin
         head_q <= fifo_head;
         for (head_byte_idx = 0; head_byte_idx < AXI_STROBE_WIDTH; head_byte_idx = head_byte_idx + 1)
-            lane_onehot_q[head_byte_idx] <= (fifo_head_lane == head_byte_idx);
+            lane_onehot_q[head_byte_idx] <= (fifo_head_lane == head_byte_idx[AXI_BYTE_OFFSET_WIDTH-1:0]);
         for (head_byte_idx = 0; head_byte_idx < STORE_WORD_BYTES; head_byte_idx = head_byte_idx + 1)
             size_byte_mask_q[head_byte_idx] <= (head_byte_idx < (1 << fifo_head_size));
     end
@@ -144,7 +146,7 @@ module l1d_mshr_nc #(`L1D_PARAMS) (
         end
     end
     assign axi_read_req_valid = (head_state == HEAD_ISSUE) && (head_is_write == OPERATION_READ);
-    wire [2:0] head_axi_size = head_access_size;
+    wire [2:0] head_axi_size = {1'b0, head_access_size};
     assign axi_read_req_addr  = head_addr;
     assign axi_read_req_size  = head_axi_size;
     assign axi_write_req_valid = (head_state == HEAD_ISSUE) && (head_is_write == OPERATION_WRITE);

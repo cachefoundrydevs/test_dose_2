@@ -60,6 +60,7 @@ module l1d_snoop_ctrl #(`L1D_PARAMS) (
     );
     generate
         for (bank_idx = 0; bank_idx < BANKS; bank_idx = bank_idx + 1) begin : g_answer_fifo
+            wire [SNP_RSP_FREE_CNT_WIDTH-1:0] answer_fifo_free_slots_next_unused;
             l1d_fifo #(.WIDTH(SNP_RSP_WIDTH), .DEPTH(ANSWER_FIFO_DEPTH), .CNT_WIDTH(SNP_RSP_FREE_CNT_WIDTH), .POP_LAST(1)) u_answer_fifo (
                 .clk        (clk),
                 .rst        (rst),
@@ -70,7 +71,8 @@ module l1d_snoop_ctrl #(`L1D_PARAMS) (
                 .empty      (answer_fifo_empty[bank_idx]),
                 .full       (),
                 .used_slots (),
-                .free_slots (bank_snoop_response_fifo_free[bank_idx*SNP_RSP_FREE_CNT_WIDTH +: SNP_RSP_FREE_CNT_WIDTH])
+                .free_slots (bank_snoop_response_fifo_free[bank_idx*SNP_RSP_FREE_CNT_WIDTH +: SNP_RSP_FREE_CNT_WIDTH]),
+                .free_slots_next (answer_fifo_free_slots_next_unused)
             );
             assign answer_fifo_pop[bank_idx] = output_load && answer_gnt_onehot[bank_idx];
         end

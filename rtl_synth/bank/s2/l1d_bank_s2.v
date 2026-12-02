@@ -40,7 +40,6 @@ module l1d_bank_s2 #(
 );
     `include "l1d_encodings.vh"
     `include "l1d_fields.vh"
-    localparam [OFFSET_WIDTH-1:0] ZERO_LINE_OFFSET = {OFFSET_WIDTH{1'b0}};
     localparam [WRITE_DATA_WIDTH-1:0] SC_FAIL_DATA_WORD = {{(WRITE_DATA_WIDTH-1){1'b0}}, SC_RESULT_FAIL};
     localparam ALL_WAYS_SYNDROME_WIDTH  = WAYS * GRANULES * DATA_HAMMING_WIDTH;
     localparam HIT_WAY_SYNDROME_WIDTH = GRANULES * DATA_HAMMING_WIDTH;

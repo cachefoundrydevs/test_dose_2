@@ -33,10 +33,12 @@ module l1d_bank_order #(
     reg  [PORT_IDX_WIDTH-1:0]      order_port [0:ORDER_DEPTH-1];
     reg  [ORDER_DEPTH-1:0] order_read_onehot;
     reg  [ORDER_DEPTH-1:0] order_write_onehot;
+    reg  [ORDER_DEPTH-1:0] order_write_next;
+    reg  [ORDER_DEPTH-1:0] order_read_next;
     reg  [ORDER_CNT_WIDTH-1:0] order_count;
     wire [LSU_PORTS-1:0]   join_now;
     assign join_now = {join_3, join_2, join_1, join_0};
-    function [ORDER_DEPTH-1:0] rotate_left;
+    function automatic [ORDER_DEPTH-1:0] rotate_left;
         input [ORDER_DEPTH-1:0] pointer_onehot;
         input integer           step_cnt;
         integer                 bit_idx;
@@ -52,7 +54,7 @@ module l1d_bank_order #(
         begin
             rotate_by_count = pointer_onehot;
             for (step_idx = 1; step_idx <= 4; step_idx = step_idx + 1)
-                if (step_cnt == step_idx) rotate_by_count = rotate_left(pointer_onehot, step_idx);
+                if (step_cnt == step_idx[JOIN_CNT_WIDTH-1:0]) rotate_by_count = rotate_left(pointer_onehot, step_idx);
         end
     endfunction
     reg     [PORT_IDX_WIDTH-1:0] oldest_port;
@@ -64,7 +66,16 @@ module l1d_bank_order #(
     end
     wire [(1 << PORT_IDX_WIDTH)-1:0] ready_by_index;
     wire                     pop_from_head;
-    assign ready_by_index = {{(1 << PORT_IDX_WIDTH){1'b0}}, drain_ready_port};
+    genvar ready_port_idx;
+    generate
+        for (ready_port_idx = 0; ready_port_idx < (1 << PORT_IDX_WIDTH); ready_port_idx = ready_port_idx + 1) begin : g_ready_by_index
+            if (ready_port_idx < LSU_PORTS) begin : g_ready_port
+                assign ready_by_index[ready_port_idx] = drain_ready_port[ready_port_idx];
+            end else begin : g_ready_pad
+                assign ready_by_index[ready_port_idx] = 1'b0;
+            end
+        end
+    endgenerate
     assign pop_from_head  = !ring_empty_q && ready_by_index[oldest_port];
     genvar head_port_idx;
     generate
@@ -72,8 +83,7 @@ module l1d_bank_order #(
             assign head_port_onehot[head_port_idx] = !ring_empty_q && (oldest_port == head_port_idx);
         end
     endgenerate
-    reg  [JOIN_CNT_WIDTH-1:0]  rank_1, rank_2, rank_3;
-    reg  [ORDER_DEPTH-1:0] place_0, place_1, place_2, place_3;
+    reg  [JOIN_CNT_WIDTH-1:0]  rank_3;
     reg  [ORDER_DEPTH-1:0] place_write_en;
     reg  [ORDER_DEPTH*PORT_IDX_WIDTH-1:0] place_write_port;
     reg  [JOIN_CNT_WIDTH-1:0]  join_cnt;
@@ -103,7 +113,7 @@ module l1d_bank_order #(
     reg  [LSU_PORTS+1:0]   join_at_least;
     reg  [LSU_PORTS:0]     joins_below_at_most;
     integer                below_idx;
-    function [ORDER_DEPTH-1:0] rotate_by_onehot;
+    function automatic [ORDER_DEPTH-1:0] rotate_by_onehot;
         input [ORDER_DEPTH-1:0] pointer_onehot;
         input [LSU_PORTS:0]     step_onehot;
         integer                 step_idx;
@@ -133,7 +143,7 @@ module l1d_bank_order #(
                 joins_below_at_most[below_idx] = !join_prefix_at_least[(below_idx-1)*LSU_PORTS + rank_idx];
             for (below_idx = 0; below_idx < LSU_PORTS; below_idx = below_idx + 1)
                 rank_port[rank_idx*PORT_IDX_WIDTH +: PORT_IDX_WIDTH] = rank_port[rank_idx*PORT_IDX_WIDTH +: PORT_IDX_WIDTH] |
-                    ({PORT_IDX_WIDTH{joins_below_at_most[below_idx] & !joins_below_at_most[below_idx + 1]}} & below_idx);
+                    ({PORT_IDX_WIDTH{joins_below_at_most[below_idx] & !joins_below_at_most[below_idx + 1]}} & below_idx[PORT_IDX_WIDTH-1:0]);
         end
         for (join_count_idx = 0; join_count_idx <= LSU_PORTS; join_count_idx = join_count_idx + 1)
             join_cnt_onehot[join_count_idx] = join_at_least[join_count_idx] & !join_at_least[join_count_idx + 1];
@@ -143,9 +153,9 @@ module l1d_bank_order #(
             next_if_no_pop[join_count_idx*NEXT_WIDTH + ORDER_CNT_WIDTH] = rst;
             next_if_pop[join_count_idx*NEXT_WIDTH + ORDER_CNT_WIDTH]    = rst;
             for (count_value_idx = 0; count_value_idx < COUNT_VALUES; count_value_idx = count_value_idx + 1) begin
-                count_matches = (order_count == count_value_idx);
+                count_matches = (order_count == count_value_idx[ORDER_CNT_WIDTH-1:0]);
                 for (pop_value_idx = 0; pop_value_idx <= 1; pop_value_idx = pop_value_idx + 1) begin
-                    count_candidate = count_value_idx + join_count_idx - pop_value_idx;
+                    count_candidate = count_value_idx[ORDER_CNT_WIDTH-1:0] + join_count_idx[ORDER_CNT_WIDTH-1:0] - pop_value_idx[ORDER_CNT_WIDTH-1:0];
                     for (count_bit_idx = 0; count_bit_idx < ORDER_CNT_WIDTH; count_bit_idx = count_bit_idx + 1)
                         if (count_candidate[count_bit_idx]) begin
                             if (pop_value_idx != 0)
@@ -178,14 +188,10 @@ module l1d_bank_order #(
         ring_empty_next = pop_from_head ? count_after_pop[ORDER_CNT_WIDTH]     : count_after_no_pop[ORDER_CNT_WIDTH];
     end
     always @* begin
-        rank_1   = {2'b00, join_now[0]};
-        rank_2   = {2'b00, join_now[0]} + {2'b00, join_now[1]};
         rank_3   = {2'b00, join_now[0]} + {2'b00, join_now[1]} + {2'b00, join_now[2]};
         join_cnt = rank_3 + {2'b00, join_now[3]};
-        place_0  = order_write_onehot;
-        place_1  = rotate_by_onehot(order_write_onehot, rank_before_onehot[1]);
-        place_2  = rotate_by_onehot(order_write_onehot, rank_before_onehot[2]);
-        place_3  = rotate_by_onehot(order_write_onehot, rank_before_onehot[3]);
+        order_write_next = rotate_by_onehot(order_write_onehot, join_cnt_onehot);
+        order_read_next  = rotate_left(order_read_onehot, 1);
         place_write_en   = {ORDER_DEPTH{1'b0}};
         place_write_port = {(ORDER_DEPTH*PORT_IDX_WIDTH){1'b0}};
         for (place_idx = 0; place_idx < ORDER_DEPTH; place_idx = place_idx + 1)
@@ -208,9 +214,9 @@ module l1d_bank_order #(
             for (write_place_idx = 0; write_place_idx < ORDER_DEPTH; write_place_idx = write_place_idx + 1)
                 if (place_write_en[write_place_idx])
                     order_port[write_place_idx] <= place_write_port[write_place_idx*PORT_IDX_WIDTH +: PORT_IDX_WIDTH];
-            order_write_onehot <= rotate_by_onehot(order_write_onehot, join_cnt_onehot);
+            order_write_onehot <= order_write_next;
             if (pop_from_head)
-                order_read_onehot <= rotate_left(order_read_onehot, 1);
+                order_read_onehot <= order_read_next;
         end
         order_count  <= order_count_next;
         ring_empty_q <= ring_empty_next;

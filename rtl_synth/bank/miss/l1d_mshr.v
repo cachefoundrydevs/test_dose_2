@@ -203,9 +203,6 @@ module l1d_mshr #(`L1D_PARAMS) (
     assign token_masked_req = entry_token_req & token_round_mask;
     assign token_masked_sel = {token_masked_gnt[ENTRIES-1:1], ~|token_masked_gnt[ENTRIES-1:1]};
     assign token_unmasked_sel = {token_unmasked_gnt[ENTRIES-1:1], ~|token_unmasked_gnt[ENTRIES-1:1]};
-    wire [ENTRIES-1:0] read_addr_gnt_sel = {read_addr_gnt_onehot[ENTRIES-1:1], ~|read_addr_gnt_onehot[ENTRIES-1:1]};
-    wire [ENTRIES-1:0] rsp_gnt_sel = {rsp_gnt_onehot[ENTRIES-1:1], ~|rsp_gnt_onehot[ENTRIES-1:1]};
-    wire [ENTRIES-1:0] token_gnt_sel = {token_gnt_onehot[ENTRIES-1:1], ~|token_gnt_onehot[ENTRIES-1:1]};
     wire [LINE_ADDR_WIDTH-1:0] read_line_addr, token_line_addr;
     wire read_addr_unique;
     wire [RSP_WIDTH-1:0] rsp_packet_pick;

@@ -27,7 +27,6 @@ module l1d_bank_s1 #(
     `include "l1d_encodings.vh"
     `include "l1d_fields.vh"
     localparam [BANK_WIDTH-1:0]   BANK_FIELD = BANK_ID;
-    localparam [OFFSET_WIDTH-1:0] ZERO_OFFSET   = {OFFSET_WIDTH{1'b0}};
     localparam DATA_SYNDROME_WIDTH   = WAYS * GRANULES * DATA_HAMMING_WIDTH;
     localparam TAG_SYNDROME_WIDTH  = WAYS * TAG_HAMMING_WIDTH;
     localparam GRANULE_FLAGS_WIDTH    = WAYS * GRANULES;
@@ -165,6 +164,8 @@ module l1d_bank_s1 #(
     wire [WAYS-1:0]   pf_wr_way_en;
     wire [WAYS-1:0]   plru_wr_way_en;
     wire [WAYS*(WAYS-1)-1:0] plru_next_per_way;
+    wire [WAYS-1:0]   meta_first_invalid_onehot_unused;
+    wire              meta_any_invalid_unused;
     l1d_meta_flops #(.SETS(SETS), .WAYS(WAYS), .INDEX_WIDTH(INDEX_WIDTH), .WAY_WIDTH(WAY_WIDTH),
                      .READ_ONEHOT(1), .WRITE_ONEHOT(1), .PLRU_ONEHOT(1), .WRITE_BEHIND(1)) u_meta (
         .clk                    (clk),
@@ -174,6 +175,8 @@ module l1d_bank_s1 #(
         .read_way_valid         (set_way_valid),
         .read_plru_bits         (set_plru_bits),
         .read_pf_bits           (set_pf_bits),
+        .read_first_invalid_onehot (meta_first_invalid_onehot_unused),
+        .read_any_invalid       (meta_any_invalid_unused),
         .state_write_enable     (state_wr_en),
         .state_write_set        (s1_set),
         .state_write_way        (state_wr_way),
@@ -398,19 +401,16 @@ module l1d_bank_s1 #(
     assign walk_line_addr = {s1_tags[s1_maintenance_way*TAG_WIDTH +: TAG_WIDTH], s1_set, BANK_FIELD};
     assign maintenance_held   = s1_maintenance_valid && walk_dirty && !vc_has_free_slot;
     reg  [3:0] meta_event_code;
-    reg  [1:0] meta_event_state;
     wire [1:0] meta_state_next;
     wire       meta_state_wr_en, upgrade_needed, snp_hands_data;
     always @* begin
         meta_event_code  = EVENT_NONE;
-        meta_event_state = hit_state;
         if (s1_lsu_tag_hit)
             meta_event_code = s1_store ? EVENT_WRITE_HIT : (s1_amo ? EVENT_UNIQUE_HIT : EVENT_LOAD_HIT);
         else if (s1_refill && !refill_held)
             meta_event_code = EVENT_INSTALL;
         else if (s1_maintenance_valid && !maintenance_held) begin
             meta_event_code  = (s1_maintenance_is_flush == MAINTENANCE_FLUSH) ? EVENT_FLUSH : EVENT_CLEAN;
-            meta_event_state = walk_state;
         end else if (s1_snp && tag_hit)
             meta_event_code = s1_snp_inv ? EVENT_SNP_INV : EVENT_SNP_READ;
     end
@@ -518,13 +518,15 @@ module l1d_bank_s1 #(
     wire [LINE_WIDTH-1:0]     store_data_extended;
     wire [LINE_WIDTH-1:0]     store_line_data;
     integer byte_idx;
-    integer access_bytes;
+    reg  [OFFSET_WIDTH:0] access_bytes;
+    reg  [OFFSET_WIDTH:0] access_end_byte;
     assign store_data_extended = {{(LINE_WIDTH-WRITE_DATA_WIDTH){1'b0}}, s1_write_data};
     assign store_line_data  = s1_whole_line ? vector_read_line_data : (store_data_extended << {s1_byte_offset, 3'b000});
     always @* begin
-        access_bytes = 1 << s1_access_size;
+        access_bytes    = {{OFFSET_WIDTH{1'b0}}, 1'b1} << s1_access_size;
+        access_end_byte = {1'b0, s1_byte_offset} + access_bytes;
         for (byte_idx = 0; byte_idx < LINE_BYTES; byte_idx = byte_idx + 1)
-            store_byte_en[byte_idx] = s1_whole_line || ((byte_idx >= s1_byte_offset) && (byte_idx < s1_byte_offset + access_bytes));
+            store_byte_en[byte_idx] = s1_whole_line || ((byte_idx >= s1_byte_offset) && (byte_idx[OFFSET_WIDTH:0] < access_end_byte));
     end
     wire [WAYS*WRITE_DATA_WIDTH-1:0] s1_load_words;
     genvar word_way_idx;

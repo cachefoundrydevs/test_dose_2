@@ -121,6 +121,7 @@ module l1d_top_single_port #(
             wire [QUEUE_STORE_PORT_BIT:0] queue_front;
             wire                    queue_push;
             wire                    queue_pop;
+            wire [$clog2(INPUT_QUEUE_DEPTH + 1)-1:0] input_queue_free_slots_next_unused;
             wire                    candidate_valid   = !queue_empty || cpu_request_valid;
             wire [QUEUE_STORE_PORT_BIT:0] candidate_request = queue_empty ? pin_request : queue_front;
             wire                    candidate_port_stopped = candidate_request[QUEUE_STORE_PORT_BIT] ? store_port_stop : load_port_stop;
@@ -138,7 +139,8 @@ module l1d_top_single_port #(
                 .empty      (queue_empty),
                 .full       (queue_full),
                 .used_slots (),
-                .free_slots ()
+                .free_slots (),
+                .free_slots_next (input_queue_free_slots_next_unused)
             );
             assign input_queue_full = queue_full;
         end else begin : g_no_input_queue

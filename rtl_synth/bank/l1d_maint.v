@@ -31,8 +31,8 @@ module l1d_maint #(`L1D_PARAMS) (
     localparam [2:0] WALK_OFFER_TOKEN   = 3'd3;
     localparam [2:0] WALK_TOKEN_RUN   = 3'd4;
     localparam [2:0] WALK_FINAL = 3'd5;
-    localparam [INDEX_WIDTH-1:0] LAST_SET = SETS - 1;
-    localparam [WAY_WIDTH-1:0]   LAST_WAY = WAYS - 1;
+    localparam [INDEX_WIDTH-1:0] LAST_SET = {INDEX_WIDTH{1'b1}};
+    localparam [WAY_WIDTH-1:0]   LAST_WAY = {WAY_WIDTH{1'b1}};
     reg [2:0]         walk_state;
     reg               walk_is_flush;
     reg [INDEX_WIDTH-1:0] walk_set;

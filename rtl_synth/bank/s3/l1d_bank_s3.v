@@ -25,7 +25,7 @@ module l1d_bank_s3 #(
     `include "l1d_encodings.vh"
     `include "l1d_fields.vh"
     localparam [7:0]          LINE_BURST_LEN  = AXI_BURST_LEN;
-    localparam [2:0]          FULL_BEAT_SIZE = AXI_BURST_SIZE;
+    localparam [2:0]          FULL_BEAT_SIZE = AXI_BURST_SIZE[2:0];
     localparam [OFFSET_WIDTH-1:0] ZERO_LINE_OFFSET   = {OFFSET_WIDTH{1'b0}};
     input  wire                        clk;
     input  wire                        rst;
@@ -112,9 +112,9 @@ module l1d_bank_s3 #(
     integer             push_port_idx;
     always @* begin
         for (push_port_idx = 0; push_port_idx < LSU_PORTS; push_port_idx = push_port_idx + 1) begin
-            s2_push_port_onehot[push_port_idx]   = s2_rsp_push && (s2_rsp_packet[RSP_PORT_LSB +: PORT_IDX_WIDTH] == push_port_idx);
-            miss_push_port_onehot[push_port_idx] = !s2_rsp_push && (mshr_rsp_valid ? (mshr_rsp_packet[RSP_PORT_LSB +: PORT_IDX_WIDTH] == push_port_idx)
-                                                                      : (nc_rsp_valid && (nc_rsp_packet[RSP_PORT_LSB +: PORT_IDX_WIDTH] == push_port_idx)));
+            s2_push_port_onehot[push_port_idx]   = s2_rsp_push && (s2_rsp_packet[RSP_PORT_LSB +: PORT_IDX_WIDTH] == push_port_idx[PORT_IDX_WIDTH-1:0]);
+            miss_push_port_onehot[push_port_idx] = !s2_rsp_push && (mshr_rsp_valid ? (mshr_rsp_packet[RSP_PORT_LSB +: PORT_IDX_WIDTH] == push_port_idx[PORT_IDX_WIDTH-1:0])
+                                                                      : (nc_rsp_valid && (nc_rsp_packet[RSP_PORT_LSB +: PORT_IDX_WIDTH] == push_port_idx[PORT_IDX_WIDTH-1:0])));
         end
     end
     assign own_response_push_port = s2_push_port_onehot | (miss_push_port_onehot & {LSU_PORTS{miss_rsp_push_ok}});
@@ -135,7 +135,7 @@ module l1d_bank_s3 #(
     assign axi_read_req_unique  = mshr_rd_valid && mshr_rd_unique;
     wire [ADDR_WIDTH-1:0] vc_wr_addr = {vc_wr_line_addr, ZERO_LINE_OFFSET};
     wire [ADDR_WIDTH-1:0] write_req_addr  = vc_wr_valid ? vc_wr_addr : nc_wr_addr;
-    wire [LINE_WIDTH-1:0] nc_wr_line  = nc_wr_data;
+    wire [LINE_WIDTH-1:0] nc_wr_line  = {{(LINE_WIDTH-AXI_DATA_WIDTH){1'b0}}, nc_wr_data};
     assign axi_write_req_valid    = vc_wr_valid || nc_wr_valid;
     assign vc_wr_ready = axi_write_req_ready && vc_wr_valid;
     assign nc_wr_ready  = axi_write_req_ready && !vc_wr_valid;

@@ -1,0 +1,67 @@
+name: test synth tree
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'rtl_synth/**'
+      - 'tb/**'
+      - 'dummy_l2/**'
+      - 'filelists/**'
+      - 'tests.txt'
+      - '.github/workflows/test.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: simulate the synthesis tree (rtl_synth) in place of rtl
+        shell: bash
+        run: rm -rf rtl && cp -r rtl_synth rtl
+      - run: sudo apt-get update && sudo apt-get install -y iverilog verilator
+      - name: lint and simulate
+        run: |
+          set -u
+          mkdir -p build logs
+          exec > >(tee logs/console.txt) 2>&1
+          RTL=$(grep -v '^[-#]' filelists/rtl.f | sed '/^\s*$/d')
+          DL2=$(grep -v '^[-#]' filelists/dummy_l2.f | sed '/^\s*$/d')
+          SPW=$(grep -v '^[-#]' filelists/single_port.f | sed '/^\s*$/d')
+          INC="-Irtl/include -Irtl/prefetch/stride"
+          status=0
+          verilator --version; iverilog -V 2>&1 | head -1
+          : > logs/lint.log
+          for top in l1d_top l1d_top_axi l1d_top_soc l1d_top_single_port l1d_top_single_port_axi; do
+            echo "--- lint top: $top ---" >> logs/lint.log
+            verilator --lint-only -Wall -Wno-fatal -Wno-DECLFILENAME -Wno-UNUSEDPARAM $INC --top-module $top $RTL $DL2 $SPW >> logs/lint.log 2>&1
+          done
+          grep -c '%Warning' logs/lint.log | xargs echo "lint warnings:"
+          if grep -q '%Error' logs/lint.log; then grep '%Error' logs/lint.log | head -80; echo "LINT: FAIL"; status=1; else echo "LINT: PASS"; fi
+          nproc; free -g | head -2
+          grep -v '^#' tests.txt | tr -d '\r' | sed '/^\s*$/d' > /tmp/testlist.txt
+          TEST_TIMEOUT=1200 xargs -a /tmp/testlist.txt -d '\n' -P 4 -I{} bash scripts/run_one_test.sh {}
+          cat logs/*.result | sort | tee logs/results.txt
+          p=$(grep -c '^PASS' logs/results.txt || true); s=$(grep -c '^SKIP' logs/results.txt || true)
+          total=$(wc -l < /tmp/testlist.txt)
+          echo "=== Summary: $p passed, $s skipped, $((total-p-s)) not passed, of $total ==="
+          [ $((total-p-s)) -eq 0 ] || status=1
+          grep -E 'RESULT|issued c0' logs/tb_latency.log || true
+          echo $status > logs/status.txt
+          exit 0
+      - name: publish results
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@example.invalid
+          mkdir -p /tmp/res; cp -r logs /tmp/res/; for f in /tmp/res/logs/*.log; do tail -n 400 "$f" > "$f.t" && mv "$f.t" "$f"; done; git rev-parse HEAD > /tmp/res/commit.txt
+          git checkout --orphan results-synth; git rm -rq --cached . ; git clean -fdq
+          cp -r /tmp/res/* .; git add -A; git commit -qm "results"; git push -f origin results-synth
+      - name: verdict
+        run: exit $(cat /tmp/res/logs/status.txt)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: logs

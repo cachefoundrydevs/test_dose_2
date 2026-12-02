@@ -26,7 +26,6 @@ module l1d_port_front #(
     localparam SKID_WIDTH      = REQ_WIDTH + PC_WIDTH;
     localparam BANKS          = NUM_BANKS;
     localparam PORTS          = LSU_PORTS;
-    localparam RANK_WIDTH      = 3;
     localparam ALLOCATE_MAX          = (TRACKER_ALLOCATE_MAX < PORTS) ? TRACKER_ALLOCATE_MAX : PORTS;
     input  wire                         clk;
     input  wire                         rst;
@@ -171,7 +170,8 @@ module l1d_port_front #(
             reg     lower_at_least;
             always @* begin
                 for (room_lower_cnt = 1; room_lower_cnt <= PORTS; room_lower_cnt = room_lower_cnt + 1)
-                    free_at_least[room_lower_cnt] = (tracker_free_cnt >= room_lower_cnt);
+                    free_at_least[room_lower_cnt] = (room_lower_cnt < (1 << TRACKER_FREE_CNT_WIDTH))
+                                                  && (tracker_free_cnt >= room_lower_cnt[TRACKER_FREE_CNT_WIDTH-1:0]);
                 lower_at_least = 1'b0;
                 for (room_port_idx = 0; room_port_idx < PORTS; room_port_idx = room_port_idx + 1) begin
                     allocate_if_empty[room_port_idx] = eligible_if_empty[room_port_idx] & free_at_least[1] & (ALLOCATE_MAX > 0);
@@ -180,7 +180,7 @@ module l1d_port_front #(
                             lower_at_least = 1'b0;
                             for (room_pattern = 0; room_pattern < (1 << PORTS); room_pattern = room_pattern + 1)
                                 if ((room_pattern >> room_port_idx) == 0 && count_pattern_ones(room_pattern) == room_lower_cnt)
-                                    lower_at_least = lower_at_least | ((eligible_if_empty & room_pattern) == room_pattern);
+                                    lower_at_least = lower_at_least | ((eligible_if_empty & room_pattern[PORTS-1:0]) == room_pattern[PORTS-1:0]);
                             allocate_if_empty[room_port_idx] = allocate_if_empty[room_port_idx] & (!lower_at_least | (free_at_least[room_lower_cnt + 1] & (room_lower_cnt < ALLOCATE_MAX)));
                         end
                     allocate_here[room_port_idx] = allocate_if_empty[room_port_idx] & ring_empty[bank_idx];
@@ -197,7 +197,7 @@ module l1d_port_front #(
                             for (join_pattern = 0; join_pattern < (1 << PORTS); join_pattern = join_pattern + 1)
                                 if ((join_pattern >> join_prefix_len) == 0 && count_pattern_ones(join_pattern) == join_min_cnt)
                                     pins_at_least_min = pins_at_least_min |
-                                        ((pin_for_bank[bank_idx*PORTS +: PORTS] & join_pattern) == join_pattern);
+                                        ((pin_for_bank[bank_idx*PORTS +: PORTS] & join_pattern[PORTS-1:0]) == join_pattern[PORTS-1:0]);
                             joins_if_empty = 1'b0;
                             for (join_allocate_cnt = 0; join_allocate_cnt <= join_prefix_len - join_min_cnt; join_allocate_cnt = join_allocate_cnt + 1) begin
                                 pins_at_least     = 1'b0;
@@ -206,9 +206,9 @@ module l1d_port_front #(
                                     if ((join_pattern >> join_prefix_len) == 0) begin
                                         if (count_pattern_ones(join_pattern) == join_min_cnt + join_allocate_cnt)
                                             pins_at_least = pins_at_least |
-                                                ((pin_for_bank[bank_idx*PORTS +: PORTS] & join_pattern) == join_pattern);
+                                                ((pin_for_bank[bank_idx*PORTS +: PORTS] & join_pattern[PORTS-1:0]) == join_pattern[PORTS-1:0]);
                                         if (count_pattern_ones(join_pattern) == join_allocate_cnt + 1)
-                                            eligible_at_least = eligible_at_least | ((eligible_if_empty & join_pattern) == join_pattern);
+                                            eligible_at_least = eligible_at_least | ((eligible_if_empty & join_pattern[PORTS-1:0]) == join_pattern[PORTS-1:0]);
                                     end
                                 joins_if_empty = joins_if_empty | (pins_at_least &
                                     (!eligible_at_least | !(free_at_least[join_allocate_cnt + 1] & (join_allocate_cnt + 1 <= ALLOCATE_MAX))));

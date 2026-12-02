@@ -54,7 +54,7 @@ module l1d_age_matrix #(
                     if (allocate_onehot[entry_idx]) older_than[entry_idx] <= {ENTRIES{1'b0}};
                     else                    older_than[entry_idx] <= older_than[entry_idx] | allocate_onehot;
                 end else begin
-                    if (entry_idx == allocate_index) older_than[entry_idx] <= {ENTRIES{1'b0}};
+                    if (entry_idx[IDX_WIDTH-1:0] == allocate_index) older_than[entry_idx] <= {ENTRIES{1'b0}};
                     else                older_than[entry_idx][allocate_index] <= 1'b1;
                 end
             end

@@ -765,6 +765,7 @@ module l1d_front_s0 #(
         .r_seat_dependencies(bank0_r_dependency),
         .tracker_empty(bank0_tracker_empty),
         .miss_rsp_push_ok(bank0_miss_rsp_push_ok),
+        .own_response_push_port({LSU_PORTS{1'b0}}),
         .vector_write_slot(bank0_vector_write_slot),
         .vector_write_valid(bank0_vector_write_valid)
     );
@@ -851,6 +852,7 @@ module l1d_front_s0 #(
         .r_seat_dependencies(bank1_r_dependency),
         .tracker_empty(bank1_tracker_empty),
         .miss_rsp_push_ok(bank1_miss_rsp_push_ok),
+        .own_response_push_port({LSU_PORTS{1'b0}}),
         .vector_write_slot(bank1_vector_write_slot),
         .vector_write_valid(bank1_vector_write_valid)
     );
@@ -937,6 +939,7 @@ module l1d_front_s0 #(
         .r_seat_dependencies(bank2_r_dependency),
         .tracker_empty(bank2_tracker_empty),
         .miss_rsp_push_ok(bank2_miss_rsp_push_ok),
+        .own_response_push_port({LSU_PORTS{1'b0}}),
         .vector_write_slot(bank2_vector_write_slot),
         .vector_write_valid(bank2_vector_write_valid)
     );
@@ -1023,6 +1026,7 @@ module l1d_front_s0 #(
         .r_seat_dependencies(bank3_r_dependency),
         .tracker_empty(bank3_tracker_empty),
         .miss_rsp_push_ok(bank3_miss_rsp_push_ok),
+        .own_response_push_port({LSU_PORTS{1'b0}}),
         .vector_write_slot(bank3_vector_write_slot),
         .vector_write_valid(bank3_vector_write_valid)
     );

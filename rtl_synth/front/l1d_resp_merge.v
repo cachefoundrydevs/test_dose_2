@@ -26,7 +26,6 @@ module l1d_resp_merge #(
     wire [NUM_BANKS-1:0]        fifo_pop;
     wire [NUM_BANKS-1:0]        fifo_push;
     wire [NUM_BANKS-1:0]        head_valid;
-    wire [NUM_BANKS*PACKET_WIDTH-1:0] head_packet;
     wire [NUM_BANKS-1:0]        bypass;
     wire output_load = !merged_response_valid || lsu_read_enable;
     wire [NUM_BANKS-1:0] gnt_onehot;
@@ -89,7 +88,6 @@ module l1d_resp_merge #(
             );
             assign fifo_pop[bank_idx]  = output_load && !fifo_empty[bank_idx] && wins_if_asking[bank_idx];
             assign head_valid[bank_idx] = !fifo_empty[bank_idx] || bank_response_valid[bank_idx];
-            assign head_packet[bank_idx*PACKET_WIDTH +: PACKET_WIDTH] = fifo_empty[bank_idx] ? bank_response_packet[bank_idx*PACKET_WIDTH +: PACKET_WIDTH] : fifo_head_packet[bank_idx*PACKET_WIDTH +: PACKET_WIDTH];
             assign bypass[bank_idx]    = fifo_empty[bank_idx] && output_load && wins_if_asking[bank_idx];
             assign fifo_push[bank_idx] = bank_response_valid[bank_idx] && !bypass[bank_idx];
         end

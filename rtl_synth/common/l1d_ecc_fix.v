@@ -23,7 +23,7 @@ module l1d_ecc_fix #(
                 is_power_of_two = 0;
                 for (check_bit_idx = 0; check_bit_idx <= HAMMING_WIDTH; check_bit_idx = check_bit_idx + 1)
                     if (code_position == (1 << check_bit_idx)) is_power_of_two = 1;
-                if (!is_power_of_two) begin
+                if (is_power_of_two == 0) begin
                     if (data_positions_seen == wanted_data_bit) find_code_position = code_position;
                     data_positions_seen = data_positions_seen + 1;
                 end

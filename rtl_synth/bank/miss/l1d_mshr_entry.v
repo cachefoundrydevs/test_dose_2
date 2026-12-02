@@ -116,9 +116,9 @@ module l1d_mshr_entry #(`L1D_PARAMS) (
     integer offset_idx, store_byte_idx, line_byte_idx;
     always @(posedge clk) begin
         for (offset_idx = 0; offset_idx < BEATS_PER_LINE; offset_idx = offset_idx + 1)
-            offset_beat_onehot_q[offset_idx] <= (primary_byte_offset[OFFSET_WIDTH-1:BEAT_OFFSET_WIDTH] == offset_idx);
+            offset_beat_onehot_q[offset_idx] <= (primary_byte_offset[OFFSET_WIDTH-1:BEAT_OFFSET_WIDTH] == offset_idx[OFFSET_WIDTH-BEAT_OFFSET_WIDTH-1:0]);
         for (offset_idx = 0; offset_idx < BEAT_BYTES; offset_idx = offset_idx + 1)
-            offset_byte_onehot_q[offset_idx] <= (primary_byte_offset[BEAT_OFFSET_WIDTH-1:0] == offset_idx);
+            offset_byte_onehot_q[offset_idx] <= (primary_byte_offset[BEAT_OFFSET_WIDTH-1:0] == offset_idx[BEAT_OFFSET_WIDTH-1:0]);
         for (offset_idx = 0; offset_idx < LINE_BYTES; offset_idx = offset_idx + 1)
             offset_onehot_q[offset_idx] <= offset_beat_onehot_q[offset_idx / BEAT_BYTES] & offset_byte_onehot_q[offset_idx % BEAT_BYTES];
         for (store_byte_idx = 0; store_byte_idx < STORE_WORD_BYTES; store_byte_idx = store_byte_idx + 1)

@@ -536,7 +536,7 @@ module l1d_req_tracker #(
     integer s2_decode_idx;
     always @* begin
         for (s2_decode_idx = 0; s2_decode_idx < ENTRIES; s2_decode_idx = s2_decode_idx + 1)
-            s2_entry_onehot[s2_decode_idx] = s2_cpu_valid && (s2_seat == s2_decode_idx);
+            s2_entry_onehot[s2_decode_idx] = s2_cpu_valid && (s2_seat == s2_decode_idx[SEAT_IDX_WIDTH-1:0]);
     end
     wire s2_free_entry;
     wire s2_to_ready;
@@ -571,18 +571,22 @@ module l1d_req_tracker #(
     integer pick_allocate_cnt_idx;
     reg  [TRACKER_FREE_CNT_WIDTH-1:0] count_plus;
     reg  [TRACKER_FREE_CNT_WIDTH-1:0] count_minus;
+    reg  [TRACKER_FREE_CNT_WIDTH-1:0] pick_allocate_cnt_value;
+    reg  [TRACKER_FREE_CNT_WIDTH:0]   free_count_plus_one;
     reg  [ENTRIES:0]          free_room_next;
     reg  [ENTRIES:0]          room_now;
     reg  [ENTRIES:0]          room_plus;
     reg  [ENTRIES:0]          room_minus;
     always @* begin
-        s2_frees        = s2_cpu_valid && s2_free_entry && (s2_seat < ENTRIES);
+        s2_frees        = s2_cpu_valid && s2_free_entry && ({1'b0, s2_seat} < ENTRIES);
         free_count_pick = {TRACKER_FREE_CNT_WIDTH{1'b0}};
         free_room_next  = {(ENTRIES+1){1'b0}};
         room_now        = ~({(ENTRIES+1){1'b1}} << free_count_q);
+        free_count_plus_one = {1'b0, free_count_q} + {{TRACKER_FREE_CNT_WIDTH{1'b0}}, 1'b1};
         for (pick_allocate_cnt_idx = 0; pick_allocate_cnt_idx <= ALLOCATE_MAX; pick_allocate_cnt_idx = pick_allocate_cnt_idx + 1) begin
-            count_plus  = free_count_q + 1 - pick_allocate_cnt_idx;
-            count_minus = free_count_q - pick_allocate_cnt_idx;
+            pick_allocate_cnt_value = pick_allocate_cnt_idx[TRACKER_FREE_CNT_WIDTH-1:0];
+            count_plus  = free_count_plus_one[TRACKER_FREE_CNT_WIDTH-1:0] - pick_allocate_cnt_value;
+            count_minus = free_count_q - pick_allocate_cnt_value;
             if ((pick_allocate_cnt_idx > 0) && !room_now[(pick_allocate_cnt_idx > 0) ? pick_allocate_cnt_idx - 1 : 0])
                 room_minus = {(ENTRIES+1){1'b1}};
             else
@@ -623,35 +627,47 @@ module l1d_req_tracker #(
     reg  [ALLOCATE_MAX:0]      allocate_cnt_onehot;
     reg  [ALLOCATE_MAX*ENTRIES-1:0] free_pick_next;
     integer at_least_entry_idx;
-    integer at_least_lower_idx;
     integer free_rank_idx;
     integer next_pick_rank_idx;
     integer next_allocate_cnt_idx;
     localparam PREFIX_STEPS = $clog2(ENTRIES);
-    reg  [AT_LEAST_WIDTH-1:0] prefix_at_least [0:(PREFIX_STEPS+1)*ENTRIES-1];
-    integer prefix_step_idx;
-    integer prefix_entry_idx;
-    integer prefix_bit_idx;
-    integer prefix_part_idx;
-    always @* begin
-        for (prefix_entry_idx = 0; prefix_entry_idx < ENTRIES; prefix_entry_idx = prefix_entry_idx + 1)
-            prefix_at_least[prefix_entry_idx] = {{(AT_LEAST_WIDTH-2){1'b0}}, !valid_copy_q[prefix_entry_idx], 1'b1};
-        for (prefix_step_idx = 1; prefix_step_idx <= PREFIX_STEPS; prefix_step_idx = prefix_step_idx + 1)
-            for (prefix_entry_idx = 0; prefix_entry_idx < ENTRIES; prefix_entry_idx = prefix_entry_idx + 1) begin
-                prefix_at_least[prefix_step_idx*ENTRIES + prefix_entry_idx] = {AT_LEAST_WIDTH{1'b0}};
-                for (prefix_bit_idx = 0; prefix_bit_idx < AT_LEAST_WIDTH; prefix_bit_idx = prefix_bit_idx + 1)
-                    for (prefix_part_idx = 0; prefix_part_idx <= prefix_bit_idx; prefix_part_idx = prefix_part_idx + 1)
-                        prefix_at_least[prefix_step_idx*ENTRIES + prefix_entry_idx][prefix_bit_idx] = prefix_at_least[prefix_step_idx*ENTRIES + prefix_entry_idx][prefix_bit_idx] |
-                            (prefix_at_least[(prefix_step_idx-1)*ENTRIES + prefix_entry_idx][prefix_part_idx] &
-                             ((prefix_entry_idx >= (1 << (prefix_step_idx-1))) ?
-                                  prefix_at_least[(prefix_step_idx-1)*ENTRIES + ((prefix_entry_idx >= (1 << (prefix_step_idx-1))) ? prefix_entry_idx - (1 << (prefix_step_idx-1)) : 0)][prefix_bit_idx-prefix_part_idx] :
-                                  (prefix_bit_idx == prefix_part_idx)));
+    function automatic [AT_LEAST_WIDTH-1:0] thermometer_merge;
+        input [AT_LEAST_WIDTH-1:0] operand_a;
+        input [AT_LEAST_WIDTH-1:0] operand_b;
+        integer bit_idx;
+        integer part_idx;
+        begin
+            thermometer_merge = {AT_LEAST_WIDTH{1'b0}};
+            for (bit_idx = 0; bit_idx < AT_LEAST_WIDTH; bit_idx = bit_idx + 1)
+                for (part_idx = 0; part_idx <= bit_idx; part_idx = part_idx + 1)
+                    thermometer_merge[bit_idx] = thermometer_merge[bit_idx] |
+                        (operand_a[part_idx] & operand_b[bit_idx-part_idx]);
+        end
+    endfunction
+    wire [(PREFIX_STEPS+1)*ENTRIES*AT_LEAST_WIDTH-1:0] prefix_at_least_flat;
+    genvar prefix_step;
+    genvar prefix_entry;
+    generate
+        for (prefix_entry = 0; prefix_entry < ENTRIES; prefix_entry = prefix_entry + 1) begin : g_prefix_step0
+            assign prefix_at_least_flat[prefix_entry*AT_LEAST_WIDTH +: AT_LEAST_WIDTH] =
+                {{(AT_LEAST_WIDTH-2){1'b0}}, !valid_copy_q[prefix_entry], 1'b1};
+        end
+        for (prefix_step = 1; prefix_step <= PREFIX_STEPS; prefix_step = prefix_step + 1) begin : g_prefix_step
+            for (prefix_entry = 0; prefix_entry < ENTRIES; prefix_entry = prefix_entry + 1) begin : g_entry
+                assign prefix_at_least_flat[(prefix_step*ENTRIES + prefix_entry)*AT_LEAST_WIDTH +: AT_LEAST_WIDTH] =
+                    thermometer_merge(
+                        prefix_at_least_flat[((prefix_step-1)*ENTRIES + prefix_entry)*AT_LEAST_WIDTH +: AT_LEAST_WIDTH],
+                        (prefix_entry >= (1 << (prefix_step-1)))
+                            ? prefix_at_least_flat[((prefix_step-1)*ENTRIES +
+                                  ((prefix_entry >= (1 << (prefix_step-1))) ? prefix_entry - (1 << (prefix_step-1)) : 0))*AT_LEAST_WIDTH +: AT_LEAST_WIDTH]
+                            : {{(AT_LEAST_WIDTH-1){1'b0}}, 1'b1});
             end
-    end
+        end
+    endgenerate
     always @* begin
         for (at_least_entry_idx = 0; at_least_entry_idx < ENTRIES; at_least_entry_idx = at_least_entry_idx + 1) begin
             free_below_at_least[at_least_entry_idx] = (at_least_entry_idx == 0) ? {{(AT_LEAST_WIDTH-1){1'b0}}, 1'b1} :
-                                prefix_at_least[PREFIX_STEPS*ENTRIES + ((at_least_entry_idx > 0) ? at_least_entry_idx - 1 : 0)];
+                                prefix_at_least_flat[(PREFIX_STEPS*ENTRIES + ((at_least_entry_idx > 0) ? at_least_entry_idx - 1 : 0))*AT_LEAST_WIDTH +: AT_LEAST_WIDTH];
             for (free_rank_idx = 0; free_rank_idx < 2 * ALLOCATE_MAX; free_rank_idx = free_rank_idx + 1)
                 free_rank[free_rank_idx*ENTRIES + at_least_entry_idx] = !valid_copy_q[at_least_entry_idx] && free_below_at_least[at_least_entry_idx][free_rank_idx] &&
                                                    !free_below_at_least[at_least_entry_idx][free_rank_idx+1];

@@ -35,9 +35,7 @@ module l1d_l2_port #(
     localparam PACKET_ADDR_LSB   = PACKET_IS_WRITE_BIT + 1;
     localparam PACKET_UNIQUE_SHARED_BIT    = PACKET_ADDR_LSB + L2_ADDR_WIDTH;
     localparam NUM_L2_IDS      = 1 << L2_ID_WIDTH;
-    localparam UNUSED_ADDR_WIDTH    = AXI_ADDR_WIDTH - L2_ADDR_WIDTH;
-    localparam [BEAT_IDX_WIDTH-1:0]   LAST_BEAT = AXI_BEATS - 1;
-    localparam [7:0]          LINE_BURST_LEN  = AXI_BEATS - 1;
+    localparam [BEAT_IDX_WIDTH-1:0]   LAST_BEAT = {BEAT_IDX_WIDTH{1'b1}};
     localparam [L2_MASTER_ID_WIDTH-1:0] MASTER_ID_VALUE = L2_MASTER_ID;
     localparam ROUTE_WIDTH   = 2 + BANK_WIDTH + AXI_SUB_ID_WIDTH + BEAT_IDX_WIDTH;
     localparam NC_SIZE_WIDTH       = 3;
@@ -128,7 +126,8 @@ module l1d_l2_port #(
     wire [LINE_WIDTH-1:0]       sel_data;
     wire [L2_PACKET_WIDTH-1:0]     sel_packet;
     wire [ROUTE_WIDTH-1:0]      sel_route;
-    integer                 nc_read_bytes;
+    reg  [OFFSET_WIDTH+1:0] nc_read_bytes;
+    reg  [OFFSET_WIDTH+1:0] nc_read_end_byte;
     integer                 mask_bit_idx;
     reg                     req_valid_q;
     reg  [L2_PACKET_WIDTH-1:0]     req_packet_q;
@@ -273,7 +272,7 @@ module l1d_l2_port #(
             assign l2_id_lowest_free_onehot[l2_id_idx]  = l2_id_free[l2_id_idx] & ~l2_id_free_below[l2_id_idx];
             assign l2_id_take_onehot[l2_id_idx] = l2_id_quad_take[l2_id_idx / L2_ID_QUAD_SIZE] & l2_id_in_quad_first[l2_id_idx];
             for (l2_id_bit_idx = 0; l2_id_bit_idx < L2_ID_WIDTH; l2_id_bit_idx = l2_id_bit_idx + 1) begin : g_l2_id_term
-                if ((l2_id_idx >> l2_id_bit_idx) & 1) begin : g_index_bit_set
+                if (((l2_id_idx >> l2_id_bit_idx) & 1) != 0) begin : g_index_bit_set
                     assign l2_id_index_terms[l2_id_bit_idx*NUM_L2_IDS + l2_id_idx] = l2_id_lowest_free_onehot[l2_id_idx];
                 end else begin : g_index_bit_clear
                     assign l2_id_index_terms[l2_id_bit_idx*NUM_L2_IDS + l2_id_idx] = 1'b0;
@@ -284,7 +283,7 @@ module l1d_l2_port #(
             for (digit_bit_idx = 0; digit_bit_idx < L2_ID_DIGIT_WIDTH; digit_bit_idx = digit_bit_idx + 1) begin : g_quad_place_bit
                 wire [L2_ID_QUAD_SIZE-1:0] place_terms;
                 for (place_idx = 0; place_idx < L2_ID_QUAD_SIZE; place_idx = place_idx + 1) begin : g_quad_place_term
-                    if ((place_idx >> digit_bit_idx) & 1) begin : g_place_set
+                    if (((place_idx >> digit_bit_idx) & 1) != 0) begin : g_place_set
                         assign place_terms[place_idx] = l2_id_in_quad_first[quad_idx*L2_ID_QUAD_SIZE + place_idx];
                     end else begin : g_place_clear
                         assign place_terms[place_idx] = 1'b0;
@@ -300,7 +299,7 @@ module l1d_l2_port #(
                 for (place_idx = 0; place_idx < L2_ID_QUAD_SIZE; place_idx = place_idx + 1) begin : g_block_digit_term
                     assign place_terms[place_idx] = l2_id_quad_first_in_block[block_idx*L2_ID_QUAD_SIZE + place_idx]
                                                   & l2_id_quad_place[(block_idx*L2_ID_QUAD_SIZE + place_idx)*L2_ID_DIGIT_WIDTH + digit_bit_idx];
-                    if ((place_idx >> digit_bit_idx) & 1) begin : g_quad_set
+                    if (((place_idx >> digit_bit_idx) & 1) != 0) begin : g_quad_set
                         assign quad_terms[place_idx] = l2_id_quad_first_in_block[block_idx*L2_ID_QUAD_SIZE + place_idx];
                     end else begin : g_quad_clear
                         assign quad_terms[place_idx] = 1'b0;
@@ -317,7 +316,7 @@ module l1d_l2_port #(
             for (block_idx = 0; block_idx < L2_ID_BLOCKS; block_idx = block_idx + 1) begin : g_l2_id_digit_term
                 assign place_terms[block_idx] = l2_id_block_first[block_idx] & l2_id_block_place[block_idx*L2_ID_DIGIT_WIDTH + digit_bit_idx];
                 assign quad_terms[block_idx]  = l2_id_block_first[block_idx] & l2_id_block_quad[block_idx*L2_ID_DIGIT_WIDTH + digit_bit_idx];
-                if ((block_idx >> digit_bit_idx) & 1) begin : g_block_set
+                if (((block_idx >> digit_bit_idx) & 1) != 0) begin : g_block_set
                     assign block_terms[block_idx] = l2_id_block_first[block_idx];
                 end else begin : g_block_clear
                     assign block_terms[block_idx] = 1'b0;
@@ -428,9 +427,10 @@ module l1d_l2_port #(
     assign nc_write_line = {{(LINE_WIDTH - AXI_DATA_WIDTH){1'b0}}, sel_write_line[AXI_DATA_WIDTH-1:0]} << (sel_beat * AXI_DATA_WIDTH);
     assign nc_write_mask = {{(MASK_WIDTH - AXI_STROBE_WIDTH){1'b0}}, sel_write_strobe} << (sel_beat * AXI_STROBE_WIDTH);
     always @* begin : nc_read_mask_proc
-        nc_read_bytes = 1 << sel_read_size;
+        nc_read_bytes    = {{(OFFSET_WIDTH+1){1'b0}}, 1'b1} << sel_read_size;
+        nc_read_end_byte = {2'b00, sel_offset} + nc_read_bytes;
         for (mask_bit_idx = 0; mask_bit_idx < MASK_WIDTH; mask_bit_idx = mask_bit_idx + 1)
-            nc_read_mask[mask_bit_idx] = (mask_bit_idx >= sel_offset) && (mask_bit_idx < sel_offset + nc_read_bytes);
+            nc_read_mask[mask_bit_idx] = (mask_bit_idx >= sel_offset) && (mask_bit_idx[OFFSET_WIDTH+1:0] < nc_read_end_byte);
     end
     assign sel_mask  = sel_candidate[CANDIDATE_MASK_LSB +: MASK_WIDTH];
     assign sel_data  = sel_candidate[CANDIDATE_DATA_LSB +: LINE_WIDTH];

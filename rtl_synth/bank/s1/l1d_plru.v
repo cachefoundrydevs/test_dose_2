@@ -28,7 +28,7 @@ module l1d_plru #(
         update_node    = 0;
         plru_bits_next = plru_bits;
         for (update_level = 0; update_level < WAY_WIDTH; update_level = update_level + 1) begin
-            update_direction            = accessed_way[WAY_WIDTH-1-update_level] ? 1 : 0;
+            update_direction            = accessed_way[WAY_WIDTH-1-update_level];
             plru_bits_next[update_node] = (update_direction == 0);
             update_node           = 2 * update_node + 1 + update_direction;
         end

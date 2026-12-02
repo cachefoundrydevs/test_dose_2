@@ -176,7 +176,7 @@ module l1d_snoop_buf #(`L1D_PARAMS) (
                     on_lock_line_q[state_entry_idx] <= new_on_lock_line;
                 if (offer_granted && oldest_candidate_onehot[state_entry_idx])
                     entry_state_q[state_entry_idx] <= SNP_HEAD_IN_FLIGHT;
-                if (s2_action_valid && (s2_action_entry_id == state_entry_idx)) begin
+                if (s2_action_valid && (s2_action_entry_id == state_entry_idx[SNP_BUF_IDX_WIDTH-1:0])) begin
                     if (s2_action_code == SNP_ACTION_DONE) begin
                         entry_valid_q[state_entry_idx] <= 1'b0;
                         entry_state_q[state_entry_idx] <= SNP_HEAD_READY;

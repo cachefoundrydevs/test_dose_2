@@ -146,7 +146,6 @@ module l1d_bank_s0 #(
     input  wire [VECTOR_SLOT_IDX_WIDTH-1:0]       vector_write_slot;
     output wire                        vector_write_valid;
     reg                r_cpu_q;
-    reg                r_pf_q;
     wire               s1_lsu;
     wire               s2_lsu;
     wire               s2_cpu;
@@ -349,10 +348,10 @@ module l1d_bank_s0 #(
     integer credit_port_idx;
     always @* begin : credit_next_proc
         for (credit_port_idx = 0; credit_port_idx < LSU_PORTS; credit_port_idx = credit_port_idx + 1) begin
-            r_is_port[credit_port_idx]     = r_cpu_q && (r_port == credit_port_idx);
-            s1_is_port[credit_port_idx]    = s1_lsu && !s1_pf && (s1_port == credit_port_idx);
-            issue_is_port[credit_port_idx] = (book_entry_issue && (book_port_q == credit_port_idx)) || (fresh_issue && fresh_port_onehot[credit_port_idx]);
-            own_push_bound[credit_port_idx] = (s2_cpu && !s2_kill && (s2_port == credit_port_idx)) || miss_push_possible;
+            r_is_port[credit_port_idx]     = r_cpu_q && (r_port == credit_port_idx[PORT_IDX_WIDTH-1:0]);
+            s1_is_port[credit_port_idx]    = s1_lsu && !s1_pf && (s1_port == credit_port_idx[PORT_IDX_WIDTH-1:0]);
+            issue_is_port[credit_port_idx] = (book_entry_issue && (book_port_q == credit_port_idx[PORT_IDX_WIDTH-1:0])) || (fresh_issue && fresh_port_onehot[credit_port_idx]);
+            own_push_bound[credit_port_idx] = (s2_cpu && !s2_kill && (s2_port == credit_port_idx[PORT_IDX_WIDTH-1:0])) || miss_push_possible;
             free_now_wide           = {1'b0, free_now_flat[credit_port_idx*RSP_FREE_CNT_WIDTH +: RSP_FREE_CNT_WIDTH]};
             free_at_least_two          = (free_now_wide >= CREDIT_TWO);
             free_at_least_three        = (free_now_wide >= CREDIT_THREE);
@@ -610,12 +609,10 @@ module l1d_bank_s0 #(
         if (rst) begin
             r_valid <= 1'b0;
             r_cpu_q <= 1'b0;
-            r_pf_q  <= 1'b0;
             r_fresh_issue  <= 1'b0;
         end else begin
             r_valid <= book_issue || fresh_issue;
             r_cpu_q <= book_entry_issue || fresh_issue;
-            r_pf_q  <= pf_issue;
             r_fresh_issue  <= fresh_issue;
             r_kind  <= book_valid ? booked_kind : KIND_LSU;
             r_req   <= book_valid ? booked_packet : fresh_packet;

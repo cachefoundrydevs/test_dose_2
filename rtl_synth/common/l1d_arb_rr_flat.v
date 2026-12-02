@@ -44,7 +44,7 @@ module l1d_arb_rr_flat #(
         for (index_bit = 0; index_bit < IDX_WIDTH; index_bit = index_bit + 1) begin : g_index
             wire [REQUESTERS-1:0] index_terms;
             for (winner_idx = 0; winner_idx < REQUESTERS; winner_idx = winner_idx + 1) begin : g_term
-                if ((winner_idx >> index_bit) & 1) begin : g_set
+                if (((winner_idx >> index_bit) & 1) != 0) begin : g_set
                     assign index_terms[winner_idx] = grant_onehot[winner_idx];
                 end else begin : g_clear
                     assign index_terms[winner_idx] = 1'b0;
